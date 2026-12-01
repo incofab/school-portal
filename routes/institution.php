@@ -288,6 +288,14 @@ Route::post('/record-student-subject-results', [Web\Staff\RecordStudentSubjectsR
 
 Route::get('/course-result-info/index', [Web\Staff\CourseResultInfoController::class, 'index'])
     ->name('course-result-info.index');
+Route::get(
+    '/course-result-info/transfer-multiple',
+    [Web\Staff\TransferCourseResultInfoMultipleController::class, 'create']
+)->name('course-result-info.transfer-multiple.create');
+Route::post(
+    '/course-result-info/transfer-multiple',
+    [Web\Staff\TransferCourseResultInfoMultipleController::class, 'store']
+)->name('course-result-info.transfer-multiple.store');
 Route::delete(
     '/course-result-info/{courseResultInfo}/destroy',
     [Web\Staff\CourseResultInfoController::class, 'destroy']

@@ -202,6 +202,14 @@ export default function ListCourseResultInfo({ courseResultInfo }: Props) {
                 >
                   <BrandButton
                     onClick={() =>
+                      Inertia.visit(
+                        instRoute('course-result-info.transfer-multiple.create')
+                      )
+                    }
+                    title="Transfer Multiple Subjects"
+                  />
+                  <BrandButton
+                    onClick={() =>
                       uploadCourseResultModalToggle.open(undefined)
                     }
                     title={'Upload Results'}

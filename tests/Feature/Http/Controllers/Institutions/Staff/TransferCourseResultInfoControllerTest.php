@@ -220,3 +220,108 @@ test(
     $response->assertForbidden();
   }
 );
+
+test('admin can transfer multiple subjects for one class at once', function () {
+  $secondCourse = Course::factory()
+    ->withInstitution($this->institution)
+    ->create();
+  CourseTeacher::factory()->create([
+    'institution_id' => $this->institution->id,
+    'course_id' => $secondCourse->id,
+    'classification_id' => $this->classification->id,
+    'user_id' => $this->teacher->id
+  ]);
+  foreach ($this->students as $student) {
+    CourseResult::factory()->create([
+      'institution_id' => $this->institution->id,
+      'student_id' => $student->id,
+      'teacher_user_id' => $this->teacher->id,
+      'course_id' => $secondCourse->id,
+      'classification_id' => $this->classification->id,
+      'academic_session_id' => $this->academicSession->id,
+      'term' => TermType::First,
+      'for_mid_term' => false,
+      'exam' => 4,
+      'assessment_values' => [$this->sourceAssessment->raw_title => 8]
+    ]);
+  }
+  EvaluateCourseResultForClass::run(
+    $this->classification,
+    $secondCourse->id,
+    $this->academicSession->id,
+    TermType::First->value,
+    false
+  );
+  $secondInfo = CourseResultInfo::query()
+    ->where('course_id', $secondCourse->id)
+    ->firstOrFail();
+  $targetAssessments = Assessment::getAssessments(
+    TermType::Second->value,
+    true,
+    $this->classification->id
+  );
+  $assessmentMap = $targetAssessments
+    ->mapWithKeys(fn($assessment) => [(string) $assessment->id => []])
+    ->toArray();
+  $assessmentMap[(string) $this->targetAssessment->id] = [
+    $this->sourceAssessment->id
+  ];
+  $assessmentMap['exam'] = ['exam'];
+
+  actingAs($this->admin)
+    ->post(
+      route(
+        'institutions.course-result-info.transfer-multiple.store',
+        $this->institution
+      ),
+      [
+        'course_result_info_ids' => [
+          $this->courseResultInfo->id,
+          $secondInfo->id
+        ],
+        'term' => TermType::Second->value,
+        'for_mid_term' => true,
+        'assessment_map' => $assessmentMap
+      ]
+    )
+    ->assertOk();
+
+  expect(
+    CourseResult::query()
+      ->where('term', TermType::Second->value)
+      ->where('for_mid_term', true)
+      ->count()
+  )->toBe(4);
+});
+
+test(
+  'bulk transfer rejects subject rows from another source term',
+  function () {
+    $otherInfo = CourseResultInfo::factory()->create([
+      'institution_id' => $this->institution->id,
+      'course_id' => $this->course->id,
+      'classification_id' => $this->classification->id,
+      'academic_session_id' => $this->academicSession->id,
+      'term' => TermType::Second,
+      'for_mid_term' => false
+    ]);
+
+    actingAs($this->admin)
+      ->post(
+        route(
+          'institutions.course-result-info.transfer-multiple.store',
+          $this->institution
+        ),
+        [
+          'course_result_info_ids' => [
+            $this->courseResultInfo->id,
+            $otherInfo->id
+          ],
+          'term' => TermType::Third->value,
+          'for_mid_term' => false,
+          'assessment_map' => ['exam' => ['exam']]
+        ]
+      )
+      ->assertSessionHasErrors('course_result_info_ids');
+  }
+);
