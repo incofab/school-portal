@@ -100,8 +100,9 @@
 				<br>
 				<small><i>Note: Formulars and formatted content may not appear as expected</i></small>
 				<hr>
-				You can also upload a Word or text document (DOC, DOCX or TXT). The system will send it to AI to extract
-				questions, options, and explanations, and convert them into HTML that can be saved in the questions database.
+				You can also upload up to 6 Word or text documents (DOC, DOCX or TXT). Each document is processed in one AI
+				request and must contain no more than 8,000 extracted characters or 10 MB. Split longer documents yourself
+				before uploading. Upload either a spreadsheet or documents in one submission.
 			</div>
 			<hr>
 			<form method="POST" action="{{instRoute('questions.upload.store', $courseable->getMorphedId())}}"
@@ -112,9 +113,27 @@
 				{{-- <div class="mt-1"><b>Session: </b> <span>{{$courseable->session}}</span></div> --}}
 				<br>
 				<div class="form-group">
-					<label for="" >Question Content</label><br />
+					<label for="question-content-file">Excel or CSV question sheet</label><br />
 					<input type="file" class="form-control" name="file" value=""
-						accept=".csv,.xls,.xlsx,.doc,.docx,.txt" />
+						id="question-content-file" accept=".csv,.xls,.xlsx" />
+				</div>
+				<div class="form-group">
+					<label>Word or text documents</label>
+					<div id="question-document-files" data-max-files="6">
+						<div class="question-document-file border rounded p-3 mb-2" data-document-file>
+							<div class="d-flex justify-content-between align-items-center mb-2">
+								<label class="font-weight-bold mb-0" data-document-label>Document 1</label>
+								<button type="button" class="btn btn-outline-danger btn-sm remove-question-document" aria-label="Remove document 1" disabled>
+									<i class="fa fa-trash" aria-hidden="true"></i><span class="ml-1">Remove</span>
+								</button>
+							</div>
+							<input type="file" class="form-control" name="documents[]" accept=".doc,.docx,.txt" aria-label="Question document 1" />
+						</div>
+					</div>
+					<button type="button" id="add-question-document" class="btn btn-outline-primary btn-sm">
+						<i class="fa fa-plus" aria-hidden="true"></i><span class="ml-1">Add another document</span>
+						<span id="question-document-count" class="ml-1">(1/6)</span>
+					</button>
 				</div>
 				<br>
 				<div class="form-group">
@@ -128,6 +147,55 @@
 	</div>
 
 </div>
+
+<script>
+	(function () {
+		var files = document.getElementById('question-document-files');
+		var addButton = document.getElementById('add-question-document');
+		var countLabel = document.getElementById('question-document-count');
+		var maxFiles = Number(files?.dataset.maxFiles || 6);
+
+		if (!files || !addButton || !countLabel) return;
+
+		function updateDocumentControls() {
+			var rows = Array.from(files.querySelectorAll('[data-document-file]'));
+			countLabel.textContent = '(' + rows.length + '/' + maxFiles + ')';
+			addButton.disabled = rows.length >= maxFiles;
+			rows.forEach(function (row, index) {
+				var number = index + 1;
+				var label = row.querySelector('[data-document-label]');
+				var input = row.querySelector('input[type="file"]');
+				var remove = row.querySelector('.remove-question-document');
+				label.textContent = 'Document ' + number;
+				input.setAttribute('aria-label', 'Question document ' + number);
+				remove.disabled = rows.length === 1;
+				remove.setAttribute('aria-label', 'Remove document ' + number);
+			});
+		}
+
+		addButton.addEventListener('click', function () {
+			var row = document.createElement('div');
+			row.className = 'question-document-file border rounded p-3 mb-2';
+			row.setAttribute('data-document-file', '');
+			row.innerHTML = '<div class="d-flex justify-content-between align-items-center mb-2">' +
+				'<label class="font-weight-bold mb-0" data-document-label></label>' +
+				'<button type="button" class="btn btn-outline-danger btn-sm remove-question-document"><i class="fa fa-trash" aria-hidden="true"></i><span class="ml-1">Remove</span></button>' +
+				'</div><input type="file" class="form-control" name="documents[]" accept=".doc,.docx,.txt" />';
+			files.appendChild(row);
+			updateDocumentControls();
+			row.querySelector('input[type="file"]').focus();
+		});
+
+		files.addEventListener('click', function (event) {
+			var remove = event.target.closest('.remove-question-document');
+			if (!remove || remove.disabled) return;
+			remove.closest('[data-document-file]').remove();
+			updateDocumentControls();
+		});
+
+		updateDocumentControls();
+	})();
+</script>
 
 @include('common._tinymce', ['autoInit' => false])
 

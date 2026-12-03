@@ -34,7 +34,7 @@ export default function Template7({ data }: CertificateTemplateProps) {
           <InstitutionAddress data={data} />
         </header>
         <div className="certificate-copy certificate-copy-left">
-          <p className="certificate-kicker">Awarded to</p>
+          <p className="certificate-kicker">Awarded to:</p>
           <h2>{data.recipientName}</h2>
           <RecipientType data={data} />
           <br />

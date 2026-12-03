@@ -69,7 +69,7 @@ class TransferCourseResultInfoController extends Controller
     CourseResultInfo $courseResultInfo,
     Request $request
   ) {
-    $this->authorizeTransfer($courseResultInfo);
+    $courseTeacher = $this->authorizeTransfer($courseResultInfo);
 
     $data = $request->validate([
       'term' => ['required', new Enum(TermType::class)],

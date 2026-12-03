@@ -94,6 +94,6 @@ return [
     // 'whatsapp-business-account-id' => env('WHATSAPP_BUSINESS_ACCOUNT_ID')
   ],
   'openai' => [
-    'model' => env('OPENAI_MODEL', 'gpt-4o-mini')
+    'model' => env('OPENAI_MODEL', 'gpt-5-nano')
   ]
 ];

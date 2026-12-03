@@ -262,7 +262,76 @@ test('question upload page includes segmented TinyMCE controls', function () {
     ->assertSee('data-max-segments="6"', false)
     ->assertSee('0/2,500 characters')
     ->assertSee('data-character-error', false)
-    ->assertSee('Process and upload segments');
+    ->assertSee('Process and upload segments')
+    ->assertSee('data-max-files="6"', false)
+    ->assertSee('Add another document');
+});
+
+test('multiple word text uploads are converted in separate AI requests', function () {
+  LaravelAiTextAgent::fake([
+    json_encode([
+      [
+        'question_no' => 1,
+        'question' => '<p>First question</p>',
+        'option_a' => '<p>First A</p>',
+        'option_b' => '<p>First B</p>',
+        'answer' => 'A'
+      ]
+    ]),
+    json_encode([
+      [
+        'question_no' => 1,
+        'question' => '<p>Second question</p>',
+        'option_a' => '<p>Second A</p>',
+        'option_b' => '<p>Second B</p>',
+        'answer' => 'B'
+      ]
+    ])
+  ]);
+
+  $response = actingAs($this->instAdmin)->post(
+    route('institutions.questions.upload.store', [
+      $this->institution,
+      $this->courseSession->getMorphedId()
+    ]),
+    [
+      'documents' => [
+        UploadedFile::fake()->createWithContent(
+          'questions-1.txt',
+          'First question content.'
+        ),
+        UploadedFile::fake()->createWithContent(
+          'questions-2.txt',
+          'Second question content.'
+        )
+      ]
+    ]
+  );
+
+  $response->assertRedirect();
+  expect(
+    Question::query()
+      ->where('institution_id', $this->institution->id)
+      ->orderBy('question_no')
+      ->pluck('question')
+      ->all()
+  )->toBe(['<p>First question</p>', '<p>Second question</p>']);
+  expect(
+    Question::query()
+      ->where('institution_id', $this->institution->id)
+      ->orderBy('question_no')
+      ->pluck('option_c')
+      ->all()
+  )->toBe(['', '']);
+  LaravelAiTextAgent::assertPromptedTimes(2);
+  LaravelAiTextAgent::assertPrompted(function ($request): bool {
+    return str_contains($request->prompt, 'First question content.') &&
+      !str_contains($request->prompt, 'Second question content.');
+  });
+  LaravelAiTextAgent::assertPrompted(function ($request): bool {
+    return str_contains($request->prompt, 'Second question content.') &&
+      !str_contains($request->prompt, 'First question content.');
+  });
 });
 
 test('rejects a question segment that exceeds 2,500 characters', function () {

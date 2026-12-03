@@ -23,7 +23,7 @@ return [
     'enabled' => env('AI_ASSISTANT_ENABLED', true),
     'guest_access' => env('AI_ASSISTANT_GUEST_ACCESS', true),
     'provider' => env('AI_ASSISTANT_PROVIDER', 'openai'),
-    'model' => env('AI_ASSISTANT_MODEL', env('OPENAI_MODEL', 'gpt-5.4-nano')),
+    'model' => env('AI_ASSISTANT_MODEL', env('OPENAI_MODEL', 'gpt-5-nano')),
     'fallback_provider' => env('AI_ASSISTANT_FALLBACK_PROVIDER'),
     'fallback_model' => env('AI_ASSISTANT_FALLBACK_MODEL'),
     'retry_attempts' => (int) env('AI_ASSISTANT_RETRY_ATTEMPTS', 1),
@@ -84,6 +84,14 @@ return [
     'max_results' => (int) env('AI_KNOWLEDGE_MAX_RESULTS', 5)
   ],
 
+  'question_import' => [
+    'max_document_characters' => (int) env(
+      'QUESTION_IMPORT_MAX_DOCUMENT_CHARACTERS',
+      8000
+    ),
+    'max_output_tokens' => (int) env('QUESTION_IMPORT_MAX_OUTPUT_TOKENS', 8192)
+  ],
+
   /*
     |--------------------------------------------------------------------------
     | Caching
@@ -126,7 +134,7 @@ return [
       'key' => env('AZURE_OPENAI_API_KEY'),
       'url' => env('AZURE_OPENAI_URL'),
       'api_version' => env('AZURE_OPENAI_API_VERSION', '2025-04-01-preview'),
-      'deployment' => env('AZURE_OPENAI_DEPLOYMENT', 'gpt-4o'),
+      'deployment' => env('AZURE_OPENAI_DEPLOYMENT', 'gpt-5-nano'),
       'embedding_deployment' => env(
         'AZURE_OPENAI_EMBEDDING_DEPLOYMENT',
         'text-embedding-3-small'

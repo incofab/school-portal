@@ -5,6 +5,7 @@ namespace App\Http\Requests;
 use App\Actions\Questions\ConvertDocumentToQuestions;
 use App\Actions\Sheet\ConvertSheetToArray;
 use App\Models\Question;
+use App\Rules\QuestionDocumentUploadFileRule;
 use App\Rules\QuestionUploadFileRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Arr;
@@ -22,7 +23,7 @@ class UploadSessionQuestionsRequest extends FormRequest
   public function withValidator($validator): void
   {
     $validator->after(function ($validator) {
-      if ($this->hasFile('file')) {
+      if ($this->hasFile('file') || $this->hasFile('documents')) {
         return;
       }
 
@@ -72,10 +73,41 @@ class UploadSessionQuestionsRequest extends FormRequest
   private function handleUploadedFile()
   {
     $file = $this->file('file');
-    $extension = strtolower($file?->getClientOriginalExtension()) ?? '';
-    if (!$file) {
+    $documents = array_values(
+      array_filter(Arr::wrap($this->file('documents')))
+    );
+
+    if ($file && $documents) {
+      throw ValidationException::withMessages([
+        'file' => 'Upload either a spreadsheet or Word documents, not both.'
+      ]);
+    }
+
+    if (count($documents) > 6) {
+      throw ValidationException::withMessages([
+        'documents' => 'You can upload a maximum of 6 documents at a time.'
+      ]);
+    }
+
+    if (!$file && !$documents) {
       return;
     }
+
+    if ($documents) {
+      $this->handleDocumentUploads($documents);
+      return;
+    }
+
+    $extension = strtolower($file->getClientOriginalExtension() ?? '');
+    if (
+      in_array($extension, ['txt', 'doc', 'docx']) &&
+      $file->getSize() > 10240 * 1024
+    ) {
+      throw ValidationException::withMessages([
+        'file' => 'A Word or text document may not be larger than 10 MB.'
+      ]);
+    }
+
     if (in_array($extension, ['csv', 'xls', 'xlsx'])) {
       $this->handleExcelUpload($file);
       return;
@@ -124,6 +156,34 @@ class UploadSessionQuestionsRequest extends FormRequest
     }
   }
 
+  private function handleDocumentUploads(array $documents): void
+  {
+    $questions = [];
+
+    foreach ($documents as $index => $document) {
+      if ($document->getSize() > 10240 * 1024) {
+        throw ValidationException::withMessages([
+          "documents.$index" => 'A document may not be larger than 10 MB.'
+        ]);
+      }
+
+      try {
+        $convertedQuestions = (new ConvertDocumentToQuestions($document))->run();
+      } catch (\Throwable $th) {
+        throw ValidationException::withMessages([
+          "documents.$index" => 'Invalid document: ' . $th->getMessage()
+        ]);
+      }
+
+      foreach ($convertedQuestions as $question) {
+        $question['question_no'] = count($questions) + 1;
+        $questions[] = $question;
+      }
+    }
+
+    $this->merge(['questions' => $questions]);
+  }
+
   /**
    * Determine if the user is authorized to make this request.
    */
@@ -141,6 +201,13 @@ class UploadSessionQuestionsRequest extends FormRequest
   {
     return [
       'file' => ['nullable', 'file', new QuestionUploadFileRule()],
+      'documents' => ['nullable', 'array', 'max:6'],
+      'documents.*' => [
+        'required',
+        'file',
+        'max:10240',
+        new QuestionDocumentUploadFileRule()
+      ],
       'question_segments' => ['nullable', 'array', 'max:6'],
       'question_segments.*' => ['nullable', 'string'],
       'questions' => ['required', 'array', 'min:1'],

@@ -17,6 +17,24 @@ class ConvertDocumentToQuestions
       throw new \RuntimeException('The document has no readable content');
     }
 
-    return (new ConvertTextToQuestions())->run($content);
+    $maxDocumentCharacters = (int) config(
+      'ai.question_import.max_document_characters',
+      8000
+    );
+    if (mb_strlen($content) > $maxDocumentCharacters) {
+      throw new \RuntimeException(
+        "This document contains more than {$maxDocumentCharacters} characters. Split it and upload each part as a separate document."
+      );
+    }
+
+    return (new ConvertTextToQuestions())->run($content, [
+      'timeout' => 85,
+      'max_turn_seconds' => 85,
+      'retry_attempts' => 0,
+      'max_tokens' => (int) config(
+        'ai.question_import.max_output_tokens',
+        8192
+      )
+    ]);
   }
 }

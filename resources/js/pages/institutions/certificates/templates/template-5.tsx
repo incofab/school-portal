@@ -28,7 +28,7 @@ export default function Template5({ data }: CertificateTemplateProps) {
         </div>
         <div className="certificate-editorial-copy">
           <p className="certificate-presentation">
-            This distinction is awarded to
+            This distinction is awarded to:
           </p>
           <h2>{data.recipientName}</h2>
           <RecipientType data={data} />

@@ -87,7 +87,9 @@ Here is the content to analyze:
         'question' => $item['question'] ?? '',
         'option_a' => $item['option_a'] ?? '',
         'option_b' => $item['option_b'] ?? '',
-        'option_c' => $item['option_c'] ?? null,
+        // option_c is required by the questions table, even when the source
+        // question only has two answer choices.
+        'option_c' => $item['option_c'] ?? '',
         'option_d' => $item['option_d'] ?? null,
         'option_e' => $item['option_e'] ?? null,
         'answer' => $answer,

@@ -13,16 +13,15 @@ use App\Models\Institution;
 use App\Rules\ValidateExistsRule;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rules\Enum;
-use Illuminate\Validation\ValidationException;
 
 class TransferEventResultController extends Controller
 {
   function __construct()
   {
-  $this->allowedRoles([
-    InstitutionUserType::Admin,
-    InstitutionUserType::Teacher
-  ]);
+    $this->allowedRoles([
+      InstitutionUserType::Admin,
+      InstitutionUserType::Teacher
+    ]);
   }
 
   public function __invoke(
@@ -38,6 +37,19 @@ class TransferEventResultController extends Controller
     );
     $existsRuleAssessment = new ValidateExistsRule(Assessment::class);
     $existsRuleCourseTeacher = new ValidateExistsRule(CourseTeacher::class);
+
+    $courseable = $event->eventCourseables->first();
+    $institutionUser = currentInstitutionUser();
+    if ($institutionUser->isTeacher() && $courseable) {
+      $ct = CourseTeacher::query()
+        ->where('course_id', $courseable->course_id)
+        ->where('teacher_user_id', $institutionUser->user_id)
+        ->first();
+      if ($ct) {
+        $request->merge(['course_teacher_id' => $ct->id]);
+      }
+    }
+
     $data = $request->validate([
       'institution_id' => ['required'],
       'academic_session_id' => ['required', 'exists:academic_sessions,id'],
