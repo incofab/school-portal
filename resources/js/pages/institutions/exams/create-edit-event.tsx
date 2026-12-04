@@ -14,7 +14,7 @@ import {
 } from '@chakra-ui/react';
 import DashboardLayout from '@/layout/dashboard-layout';
 import useWebForm from '@/hooks/use-web-form';
-import { dateTimeFormat, preventNativeSubmit } from '@/util/util';
+import { preventNativeSubmit } from '@/util/util';
 import { Inertia } from '@inertiajs/inertia';
 import { Course, Event } from '@/types/models';
 import Slab, { SlabBody, SlabHeading } from '@/components/slab';
@@ -24,16 +24,17 @@ import InputForm from '@/components/forms/input-form';
 import useMyToast from '@/hooks/use-my-toast';
 import useInstitutionRoute from '@/hooks/use-institution-route';
 import FormControlBox from '@/components/forms/form-control-box';
-import format from 'date-fns/format';
+import { addHours, format, isValid } from 'date-fns';
 import ClassificationGroupSelect from '@/components/selectors/classification-group-select';
 import AcademicSessionSelect from '@/components/selectors/academic-session-select';
-import ClassDivisionSelect from '@/components/selectors/class-division-select';
 import { EventType, TermType } from '@/types/types';
 import EnumSelect from '@/components/dropdown-select/enum-select';
 import { Div } from '@/components/semantic';
 import MySelect from '@/components/dropdown-select/my-select';
 import { PlusIcon, TrashIcon } from '@heroicons/react/24/outline';
 import useSharedProps from '@/hooks/use-shared-props';
+
+const dateTimeInputFormat = "yyyy-MM-dd'T'HH:mm";
 
 interface Props {
   event?: Event;
@@ -53,7 +54,12 @@ export default function CreateOrUpdateEvent({ event, courses }: Props) {
     // description: event?.description ?? '',
     duration: event?.duration ?? '',
     status: event?.status ?? '',
-    starts_at: event?.starts_at ?? '',
+    starts_at: event?.starts_at
+      ? format(new Date(event.starts_at), dateTimeInputFormat)
+      : '',
+    expires_at: event?.expires_at
+      ? format(new Date(event.expires_at), dateTimeInputFormat)
+      : '',
     academic_session_id: event?.academic_session_id ?? currentAcademicSessionId,
     term: event?.term ?? currentTerm,
     class_division_id: event?.class_division_id ?? '',
@@ -65,6 +71,38 @@ export default function CreateOrUpdateEvent({ event, courses }: Props) {
     show_corrections: event?.show_corrections ?? false,
   });
   const forStudents = webForm.data.type === EventType.StudentTest;
+  const formatDateTimeInput = (value: string) => {
+    const date = new Date(value);
+    return value && isValid(date) ? format(date, dateTimeInputFormat) : '';
+  };
+
+  const updateStartTime = (value: string) => {
+    if (!value) {
+      webForm.setValue('starts_at', '');
+      return;
+    }
+
+    const startsAt = new Date(value);
+    if (!isValid(startsAt)) return;
+
+    webForm.setData({
+      ...webForm.data,
+      starts_at: format(startsAt, dateTimeInputFormat),
+      expires_at: format(addHours(startsAt, 2), dateTimeInputFormat),
+    });
+  };
+
+  const updateEndTime = (value: string) => {
+    if (!value) {
+      webForm.setValue('expires_at', '');
+      return;
+    }
+
+    const expiresAt = new Date(value);
+    if (isValid(expiresAt)) {
+      webForm.setValue('expires_at', format(expiresAt, dateTimeInputFormat));
+    }
+  };
   const submit = async () => {
     const res = await webForm.submit((data, web) => {
       return event
@@ -146,28 +184,47 @@ export default function CreateOrUpdateEvent({ event, courses }: Props) {
                 max={4}
                 isRequired
               /> */}
-              <FormControlBox
-                title="Start time"
-                form={webForm as any}
-                formKey="starts_at"
-                isRequired
+              <Stack
+                direction={{ base: 'column', md: 'row' }}
+                spacing={4}
+                w="full"
+                align="start"
               >
-                <Input
-                  type={'datetime-local'}
-                  max={'9999-12-31'}
-                  value={
-                    webForm.data.starts_at
-                      ? format(new Date(webForm.data.starts_at), dateTimeFormat)
-                      : ''
-                  }
-                  onChange={(e) =>
-                    webForm.setValue(
-                      'starts_at',
-                      format(new Date(e.currentTarget.value), dateTimeFormat)
-                    )
-                  }
-                />
-              </FormControlBox>
+                <FormControlBox
+                  title="Start time"
+                  form={webForm as any}
+                  formKey="starts_at"
+                  isRequired
+                  flex={1}
+                  minW={0}
+                >
+                  <Input
+                    type="datetime-local"
+                    max="9999-12-31T23:59"
+                    value={formatDateTimeInput(webForm.data.starts_at)}
+                    onChange={(e) => updateStartTime(e.currentTarget.value)}
+                  />
+                </FormControlBox>
+                <FormControlBox
+                  title="End time (optional)"
+                  form={webForm as any}
+                  formKey="expires_at"
+                  flex={1}
+                  minW={0}
+                >
+                  <Input
+                    type="datetime-local"
+                    max="9999-12-31T23:59"
+                    min={formatDateTimeInput(webForm.data.starts_at)}
+                    value={formatDateTimeInput(webForm.data.expires_at)}
+                    onChange={(e) => updateEndTime(e.currentTarget.value)}
+                  />
+                  <Text fontSize="sm" color="gray.600" mt={1}>
+                    Defaults to two hours after the start time. Clear it for no
+                    end time.
+                  </Text>
+                </FormControlBox>
+              </Stack>
               <FormControlBox
                 title="Event Type"
                 form={webForm as any}

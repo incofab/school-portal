@@ -88,6 +88,47 @@ it('stores a new event', function () {
   assertDatabaseHas('events', [...$data, 'duration' => $data['duration'] * 60]);
 });
 
+it('stores an optional event end time', function () {
+  $data = Event::factory()
+    ->institution($this->institution)
+    ->make([
+      'starts_at' => now()->addHour(),
+      'expires_at' => now()->addHours(3)
+    ])
+    ->toArray();
+  $data = collect($data)
+    ->except('code')
+    ->toArray();
+
+  actingAs($this->admin)
+    ->post(instRoute('events.store', [], $this->institution), $data)
+    ->assertOk();
+
+  assertDatabaseHas('events', [
+    'title' => $data['title'],
+    'expires_at' => $data['expires_at']
+  ]);
+});
+
+it('requires an event end time to be after its start time', function () {
+  $data = Event::factory()
+    ->institution($this->institution)
+    ->make([
+      'starts_at' => now()->addHours(2),
+      'expires_at' => now()->addHour()
+    ])
+    ->toArray();
+
+  actingAs($this->admin)
+    ->post(
+      instRoute('events.store', [], $this->institution),
+      collect($data)
+        ->except('code')
+        ->toArray()
+    )
+    ->assertSessionHasErrors('expires_at');
+});
+
 it('stores a new event and event courseables', function () {
   $event = Event::factory()
     ->institution($this->institution)

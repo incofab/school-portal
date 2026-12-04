@@ -264,9 +264,10 @@ class ExamHandler
       return false;
     }
     if (!$event->starts_at) {
-      return true;
+      return !$event->expires_at || $event->expires_at->isFuture();
     }
 
-    return $event->starts_at->lessThanOrEqualTo(now());
+    return $event->starts_at->lessThanOrEqualTo(now()) &&
+      (!$event->expires_at || $event->expires_at->isFuture());
   }
 }

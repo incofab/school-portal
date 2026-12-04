@@ -88,6 +88,22 @@ it('ensures that exam can start only when conditions are met', function () {
   assertFalse(ExamHandler::make($endedEventExam)->canRun());
 });
 
+it('prevents starting an exam after its event end time', function () {
+  $expiredEvent = Event::factory()
+    ->institution($this->institution)
+    ->started()
+    ->create(['expires_at' => now()->subMinute()]);
+  $pendingExam = Exam::factory()
+    ->event($expiredEvent)
+    ->create();
+
+  assertFalse(ExamHandler::make($pendingExam)->canRun());
+
+  expect(fn() => ExamHandler::make($pendingExam)->startExam())->toThrow(
+    Symfony\Component\HttpKernel\Exception\HttpException::class
+  );
+});
+
 it('can end an exam', function () {
   $this->exam->update([
     'status' => ExamStatus::Active,

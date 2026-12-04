@@ -49,7 +49,7 @@ class Event extends BaseModel
       'description' => ['nullable', 'string'],
       'duration' => ['required', 'numeric'],
       'starts_at' => ['required', 'date'],
-      'expires_at' => ['nullable', 'date'],
+      'expires_at' => ['nullable', 'date', 'after:starts_at'],
       'num_of_subjects' => ['nullable', 'integer'],
       'num_of_activations' => ['nullable', 'integer'],
       'show_corrections' => ['sometimes', 'boolean'],
@@ -161,6 +161,9 @@ class Event extends BaseModel
     }
     if ($this->starts_at->greaterThan(now())) {
       return [false, "It's not yet time"];
+    }
+    if ($this->expires_at?->lessThanOrEqualTo(now())) {
+      return [false, 'Event has ended'];
     }
 
     if ($this->eventCourseables()->count() < $this->num_of_subjects) {
