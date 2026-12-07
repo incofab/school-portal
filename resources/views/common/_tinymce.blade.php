@@ -5,7 +5,10 @@
 <script type="text/javascript">
 
 function initTinymce(selector, options) {
-    	
+	var maxImageSizeBytes = 500 * 1024;
+	var oversizedImageMessage = 'This image is above 500 kilobytes. Please go to any image compression website to reduce the size, then try again.';
+	var unsupportedSvgMessage = 'SVG images are not supported. Please upload a PNG, JPEG, GIF, BMP, WebP, or AVIF image instead.';
+
 	tinymce.init({
 		selector: selector || '.useEditor',
 		valid_elements : '*[*]',
@@ -49,11 +52,19 @@ function initTinymce(selector, options) {
 
       var input = document.createElement('input');
       input.type = 'file';
-      input.accept = 'image/*';
+      input.accept = 'image/jpeg,image/png,image/gif,image/bmp,image/webp,image/avif';
 
       input.addEventListener('change', function () {
         var file = input.files && input.files[0];
         if (!file) {
+          return;
+        }
+        if (file.type === 'image/svg+xml' || /\.svg$/i.test(file.name)) {
+          window.alert(unsupportedSvgMessage);
+          return;
+        }
+        if (file.size > maxImageSizeBytes) {
+          window.alert(oversizedImageMessage);
           return;
         }
 
@@ -80,9 +91,21 @@ function initTinymce(selector, options) {
 
     images_upload_handler: @if (!empty($imageUploadUrl)) function (blobInfo, progress) {
       return new Promise(function (resolve, reject) {
+        var blob = blobInfo.blob();
+        if (blob.type === 'image/svg+xml' || /\.svg$/i.test(blobInfo.filename())) {
+          reject({ message: unsupportedSvgMessage, remove: true });
+          return;
+        }
+
+        if (blob.size > maxImageSizeBytes) {
+          reject({ message: oversizedImageMessage, remove: true });
+          return;
+        }
+
         var xhr = new XMLHttpRequest();
         xhr.withCredentials = true;
         xhr.open('POST', @json($imageUploadUrl));
+        xhr.setRequestHeader('Accept', 'application/json');
 
         var csrfToken = document.querySelector('meta[name="csrf-token"]');
         var formToken = document.querySelector('input[name="_token"]');
@@ -98,16 +121,21 @@ function initTinymce(selector, options) {
         };
 
         xhr.onload = function () {
-          if (xhr.status < 200 || xhr.status >= 300) {
-            reject('HTTP Error: ' + xhr.status);
-            return;
-          }
-
           var response;
           try {
             response = JSON.parse(xhr.responseText);
           } catch (error) {
-            reject('Invalid upload response');
+            reject(xhr.status < 200 || xhr.status >= 300 ? 'HTTP Error: ' + xhr.status : 'Invalid upload response');
+            return;
+          }
+
+          if (xhr.status < 200 || xhr.status >= 300) {
+            var validationMessage = response.errors && response.errors.file && response.errors.file[0];
+            var uploadError = validationMessage || response.message || 'HTTP Error: ' + xhr.status;
+            reject({
+              message: uploadError,
+              remove: uploadError === oversizedImageMessage || uploadError === unsupportedSvgMessage
+            });
             return;
           }
 
