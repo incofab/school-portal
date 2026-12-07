@@ -22,6 +22,10 @@ prompt.md
 
 # Ignore zipped files
 **/*.zip
+**/*.apk
+**/*.exe
+**/*.iso
+**/*.msi
 
 # Ignore the error log file
 /public/errorlog.txt

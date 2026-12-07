@@ -1,5 +1,6 @@
 {{-- <script src="https://cdnjs.cloudflare.com/ajax/libs/tinymce/7.9.1/tinymce.min.js" integrity="sha512-09JpfVm/UE1F4k8kcVUooRJAxVMSfw/NIslGlWE/FGXb2uRO1Nt4BXAJ3LxPqNbO3Hccdu46qaBPp9wVpWAVhA==" crossorigin="anonymous" referrerpolicy="no-referrer"></script> --}}
-<script src="{{asset('lib/tinymce6/tinymce.min.js')}}" referrerpolicy="origin"></script>
+{{-- <script src="{{asset('lib/tinymce6/tinymce.min.js')}}" referrerpolicy="origin"></script> --}}
+<script src="{{asset('lib/tinymce8.9/tinymce.min.js')}}" referrerpolicy="origin"></script>
 
 <script type="text/javascript">
 
@@ -19,8 +20,14 @@ function initTinymce(selector, options) {
 
     external_plugins: {
       // tiny_mce_wiris: 'https://cdn.jsdelivr.net/npm/@wiris/mathtype-tinymce7@8.13.2/plugin.min.js',
-      tiny_mce_wiris: '/lib/@wiris/mathtype-tinymce6/plugin.min.js',
+      // tiny_mce_wiris: '/lib/@wiris/mathtype-tinymce6/plugin.min.js',
+      nativemathml: "{{ asset('js/nativemathml/plugin.js') }}?v=11",
     },
+    nativemathml_default_type: 'math',
+    nativemathml_autoformat: true,
+    nativemathml_auto_close_fences: true,
+    nativemathml_reserved_functions: 'sin,cos,tan,log,ln,exp,lim,max,min',
+
     draggable_modal: true,
 
     toolbar: 'bullist | numlist | nativemathml | superscript | subscript | underline | strikethrough | table | undo redo | link image | code | bold,italic,underline,strikethrough,|,justifyleft,justifycenter,justifyright,justifyfull',
@@ -32,9 +39,98 @@ function initTinymce(selector, options) {
     automatic_uploads: true,
 
     // URL of our upload handler (for more details check: https://www.tinymce.com/docs/configure/file-image-upload/#images_upload_url)
-    // images_upload_url: 'postAcceptor.php',
+    images_upload_url: @json($imageUploadUrl ?? null),
     // here we add custom filepicker only to Image dialog
     file_picker_types: 'image', 
+    file_picker_callback: function (callback, value, meta) {
+      if (meta.filetype !== 'image') {
+        return;
+      }
+
+      var input = document.createElement('input');
+      input.type = 'file';
+      input.accept = 'image/*';
+
+      input.addEventListener('change', function () {
+        var file = input.files && input.files[0];
+        if (!file) {
+          return;
+        }
+
+        var reader = new FileReader();
+        reader.addEventListener('load', function () {
+          var result = reader.result;
+          if (typeof result !== 'string') {
+            return;
+          }
+
+          var blobCache = tinymce.activeEditor.editorUpload.blobCache;
+          var id = 'blobid' + Date.now();
+          var base64 = result.split(',')[1];
+          var blobInfo = blobCache.create(id, file, base64);
+          blobCache.add(blobInfo);
+
+          callback(blobInfo.blobUri(), { title: file.name });
+        });
+        reader.readAsDataURL(file);
+      });
+
+      input.click();
+    },
+
+    images_upload_handler: @if (!empty($imageUploadUrl)) function (blobInfo, progress) {
+      return new Promise(function (resolve, reject) {
+        var xhr = new XMLHttpRequest();
+        xhr.withCredentials = true;
+        xhr.open('POST', @json($imageUploadUrl));
+
+        var csrfToken = document.querySelector('meta[name="csrf-token"]');
+        var formToken = document.querySelector('input[name="_token"]');
+        var token = csrfToken ? csrfToken.content : (formToken ? formToken.value : '');
+        if (token && csrfToken) {
+          xhr.setRequestHeader('X-CSRF-TOKEN', token);
+        }
+
+        xhr.upload.onprogress = function (event) {
+          if (event.lengthComputable) {
+            progress((event.loaded / event.total) * 100);
+          }
+        };
+
+        xhr.onload = function () {
+          if (xhr.status < 200 || xhr.status >= 300) {
+            reject('HTTP Error: ' + xhr.status);
+            return;
+          }
+
+          var response;
+          try {
+            response = JSON.parse(xhr.responseText);
+          } catch (error) {
+            reject('Invalid upload response');
+            return;
+          }
+
+          if (!response || typeof response.location !== 'string') {
+            reject('Invalid upload response');
+            return;
+          }
+
+          resolve(response.location);
+        };
+
+        xhr.onerror = function () {
+          reject('Image upload failed');
+        };
+
+        var formData = new FormData();
+        formData.append('file', blobInfo.blob(), blobInfo.filename());
+        if (token) {
+          formData.append('_token', token);
+        }
+        xhr.send(formData);
+      });
+    } @else null @endif,
 
     ...(options || {}),
 

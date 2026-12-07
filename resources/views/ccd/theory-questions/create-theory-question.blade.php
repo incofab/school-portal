@@ -81,6 +81,6 @@
 		</div>
 	</div>
 </div>
-@include('common._tinymce')
+@include('common._tinymce', ['imageUploadUrl' => instRoute('api.questions.image-upload', [$courseable->getMorphedId()])])
 
 @endsection

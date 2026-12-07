@@ -156,7 +156,7 @@
 		cursor: pointer;
 	}
 </style>
-@include('common._tinymce')
+@include('common._tinymce', ['imageUploadUrl' => instRoute('api.questions.image-upload', [$courseable->getMorphedId()])])
 <script>
 	(function () {
 		var form = document.querySelector('form[name="record-question"]');

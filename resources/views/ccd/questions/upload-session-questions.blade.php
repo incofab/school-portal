@@ -197,7 +197,10 @@
 	})();
 </script>
 
-@include('common._tinymce', ['autoInit' => false])
+@include('common._tinymce', [
+	'autoInit' => false,
+	'imageUploadUrl' => instRoute('api.questions.image-upload', [$courseable->getMorphedId()]),
+])
 
 <script>
 	(function () {
