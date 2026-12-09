@@ -210,7 +210,7 @@ export default function RecordClassStudentsEvaluations({
                       <Spacer />
                       <PermissionGate
                         permissions={InstitutionPermission.NaturalAccess}
-                        when={canWorkOnClass && isAdmin}
+                        when={canWorkOnClass}
                       >
                         <IconButton
                           aria-label="edit Administrator's comment"
