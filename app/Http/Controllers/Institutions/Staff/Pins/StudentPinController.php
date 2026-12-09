@@ -31,21 +31,20 @@ class StudentPinController extends Controller
       403,
       'Access denied'
     );
-    $query = PinUITableFilters::make(
+    $filters = PinUITableFilters::make(
       [...$request->all(), 'classification' => $classification->id],
       Pin::query()
     )
       ->forCurrentTerm()
       ->filterQuery()
+      ->orderByConfiguredUserName();
+    $query = $filters
       ->getQuery()
       ->with('student', 'student.user', 'academicSession');
 
     return Inertia::render('institutions/pins/list-student-pin-tiles', [
       'classification' => $classification,
-      'pins' => $query
-        ->oldest('users.last_name')
-        ->take(1000)
-        ->get()
+      'pins' => $query->take(1000)->get()
     ]);
   }
 

@@ -370,11 +370,12 @@ class ClassResultInfoController extends Controller
     $classification = $classResultInfo->classification;
     $this->ensureClassOwnership($classification);
 
-    $termResults = $classResultInfo
-      ->termResultsQuery(fn($q) => $q->joinStudent())
-      ->with('student.user')
-      ->oldest('users.last_name')
-      ->get();
+    $termResultsQuery = $classResultInfo
+      ->termResultsQuery(
+        fn($q) => $q->joinStudent()->orderByConfiguredUserName()
+      )
+      ->with('student.user');
+    $termResults = $termResultsQuery->get();
 
     return inertia('institutions/students/record-class-students-evaluations', [
       'termResults' => $termResults,

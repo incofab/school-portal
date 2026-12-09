@@ -28,14 +28,15 @@ class DownloadClassStudentsController extends Controller
     Request $request
   ) {
     $query = Student::query()->select('students.*');
-    StudentUITableFilters::make(
+    $filters = StudentUITableFilters::make(
       [...$request->all(), 'classification' => $classification->id],
       $query
-    )->filterQuery();
+    );
+    $filters->filterQuery()->orderByConfiguredUserName();
 
-    $students = $query
+    $students = $filters
+      ->getQuery()
       ->with('user')
-      ->oldest('users.last_name')
       ->oldest('students.id')
       ->get();
 

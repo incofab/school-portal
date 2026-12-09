@@ -11,6 +11,7 @@ function initTinymce(selector, options) {
 
 	tinymce.init({
 		selector: selector || '.useEditor',
+    license_key: 'gpl', 
 		valid_elements : '*[*]',
 		browser_spellcheck : true,
     plugins: 'image table code charmap lists',
@@ -24,7 +25,7 @@ function initTinymce(selector, options) {
     external_plugins: {
       // tiny_mce_wiris: 'https://cdn.jsdelivr.net/npm/@wiris/mathtype-tinymce7@8.13.2/plugin.min.js',
       // tiny_mce_wiris: '/lib/@wiris/mathtype-tinymce6/plugin.min.js',
-      nativemathml: "{{ asset('js/nativemathml/plugin.js') }}?v=11",
+      nativemathml: "{{ asset('lib/nativemathml/plugin.js') }}?v=11",
     },
     nativemathml_default_type: 'math',
     nativemathml_autoformat: true,

@@ -16,6 +16,26 @@ enum UserFullNameFormat: string
   case OtherFirstLast = 'other-first-last';
   case OtherLastFirst = 'other-last-first';
 
+  public static function default(): self
+  {
+    return self::FirstOtherLast;
+  }
+
+  /** @return list<string> */
+  public function orderingColumns(string $table = 'users'): array
+  {
+    $columns = match ($this) {
+      self::FirstOtherLast => ['first_name', 'other_names', 'last_name'],
+      self::FirstLastOther => ['first_name', 'last_name', 'other_names'],
+      self::LastFirstOther => ['last_name', 'first_name', 'other_names'],
+      self::LastOtherFirst => ['last_name', 'other_names', 'first_name'],
+      self::OtherFirstLast => ['other_names', 'first_name', 'last_name'],
+      self::OtherLastFirst => ['other_names', 'last_name', 'first_name']
+    };
+
+    return array_map(fn(string $column) => "$table.$column", $columns);
+  }
+
   public function format(User $user): string
   {
     return collect(match ($this) {

@@ -17,6 +17,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Classification;
 use App\Rules\ValidateExistsRule;
 use App\Support\UITableFilters\AttendanceUITableFilters;
+use App\Support\UITableFilters\BaseUITableFilter;
 use Illuminate\Validation\Rule;
 
 class AttendanceController extends Controller
@@ -59,7 +60,7 @@ class AttendanceController extends Controller
       ]
     ]);
 
-    $students = InstitutionUser::query()
+    $studentsQuery = InstitutionUser::query()
       ->where('institution_id', $institution->id)
       ->where('type', InstitutionUserType::Student->value)
       ->whereHas(
@@ -71,10 +72,9 @@ class AttendanceController extends Controller
       )
       ->with('user', 'student.classification')
       ->join('users', 'users.id', 'institution_users.user_id')
-      ->orderBy('users.last_name')
-      ->orderBy('users.first_name')
-      ->select('institution_users.*')
-      ->get();
+      ->select('institution_users.*');
+    BaseUITableFilter::applyConfiguredUserNameOrder($studentsQuery);
+    $students = $studentsQuery->get();
 
     return response()->json([
       'result' => $this->withTodayAttendanceStatus($students)
@@ -194,7 +194,7 @@ class AttendanceController extends Controller
     $endDate =
       $data['mode'] === 'week' ? $date->copy()->endOfWeek() : $date->copy();
 
-    $students = InstitutionUser::query()
+    $studentsQuery = InstitutionUser::query()
       ->where('institution_id', $institution->id)
       ->where('type', InstitutionUserType::Student->value)
       ->whereHas(
@@ -206,10 +206,9 @@ class AttendanceController extends Controller
       )
       ->with('user', 'student.classification')
       ->join('users', 'users.id', 'institution_users.user_id')
-      ->orderBy('users.last_name')
-      ->orderBy('users.first_name')
-      ->select('institution_users.*')
-      ->get();
+      ->select('institution_users.*');
+    BaseUITableFilter::applyConfiguredUserNameOrder($studentsQuery);
+    $students = $studentsQuery->get();
 
     $attendance = Attendance::query()
       ->where('institution_id', $institution->id)

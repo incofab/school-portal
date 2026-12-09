@@ -12,6 +12,7 @@ use App\Models\CourseTeacher;
 use App\Models\Institution;
 use App\Models\Student;
 use App\Support\SettingsHandler;
+use App\Support\UITableFilters\BaseUITableFilter;
 use DB;
 use Inertia\Inertia;
 
@@ -43,7 +44,7 @@ class RecordClassResultController extends Controller
     $forMidTerm = request()->boolean('for_mid_term', false);
 
     $setting = SettingsHandler::makeFromRoute(true);
-    $students = Student::query()
+    $studentsQuery = Student::query()
       ->select('students.*')
       ->join('users', 'users.id', 'students.user_id')
       ->where('classification_id', $courseTeacher->classification_id)
@@ -59,9 +60,9 @@ class RecordClassResultController extends Controller
           ->whereIn('for_mid_term', [false, true])
           ->orderBy('for_mid_term')
       )
-      ->with('user')
-      ->oldest('users.first_name')
-      ->get();
+      ->with('user');
+    BaseUITableFilter::applyConfiguredUserNameOrder($studentsQuery);
+    $students = $studentsQuery->get();
     $assessmentGroups = Assessment::getAssessmentGroups(
       $setting->getCurrentTerm(),
       $courseTeacher->classification_id

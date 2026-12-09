@@ -44,10 +44,9 @@ class StudentManagementController extends Controller
   public function index(Request $request, Institution $institution)
   {
     $query = Student::query()->select('students.*');
-    StudentUITableFilters::make($request->all(), $query)
-      ->filterQuery()
-      ->getQuery()
-      ->latest('users.last_name');
+    $filters = StudentUITableFilters::make($request->all(), $query);
+    $filters->filterQuery()->orderByConfiguredUserName();
+    $query = $filters->getQuery();
     $countQuery = Student::query()->joinInstitution($institution->id);
 
     $studentCount = (clone $countQuery)

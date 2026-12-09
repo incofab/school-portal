@@ -2,6 +2,7 @@
 
 namespace App\Support\UITableFilters;
 
+use App\Enums\UserFullNameFormat;
 use App\Support\SettingsHandler;
 use App\Support\UITableFilters\Concerns\HasDateRangeFilters;
 use Illuminate\Database\Eloquent\Builder;
@@ -81,6 +82,32 @@ abstract class BaseUITableFilter
   public function getQuery()
   {
     return $this->baseQuery;
+  }
+
+  public function orderByConfiguredUserName(): static
+  {
+    self::applyConfiguredUserNameOrder(
+      $this->baseQuery,
+      $this->settingHandler->getUserFullNameFormat()
+    );
+
+    return $this;
+  }
+
+  public static function applyConfiguredUserNameOrder(
+    Builder $query,
+    ?string $nameFormat = null
+  ): Builder {
+    $nameFormat ??= SettingsHandler::makeFromRoute()->getUserFullNameFormat();
+    $format = UserFullNameFormat::tryFrom($nameFormat ?? '') ??
+      UserFullNameFormat::default();
+
+    $query->reorder();
+    foreach ($format->orderingColumns() as $column) {
+      $query->orderBy($column);
+    }
+
+    return $query;
   }
 
   /** Handle searches from the url request params */

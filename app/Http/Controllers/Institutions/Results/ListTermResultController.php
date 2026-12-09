@@ -21,11 +21,12 @@ class ListTermResultController extends Controller
     ?User $user = null
   ) {
     $query = $this->getQuery($user)->select('term_results.*');
-    $finalQuery = TermResultUITableFilters::make($request->all(), $query)
+    $filters = TermResultUITableFilters::make($request->all(), $query)
       ->joinStudent()
       ->dontUseCurrentTerm()
       ->filterQuery()
-      ->getQuery();
+      ->orderByConfiguredUserName();
+    $finalQuery = $filters->getQuery();
     return $this->displayIndex($finalQuery);
   }
 
@@ -35,7 +36,9 @@ class ListTermResultController extends Controller
     ClassResultInfo $classResultInfo
   ) {
     $query = $classResultInfo->termResultsQuery(
-      fn($filter) => $filter->joinStudent()
+      fn($filter) => $filter
+        ->joinStudent()
+        ->orderByConfiguredUserName()
     );
     return $this->displayIndex($query, $classResultInfo);
   }
@@ -44,9 +47,7 @@ class ListTermResultController extends Controller
     \Illuminate\Database\Eloquent\Builder $query,
     ?ClassResultInfo $classResultInfo = null
   ) {
-    $query
-      ->oldest('users.last_name')
-      ->latest('term_results.academic_session_id');
+    $query->latest('term_results.academic_session_id');
 
     $gradeReport = GetGrade::getGradeReport($classResultInfo);
 

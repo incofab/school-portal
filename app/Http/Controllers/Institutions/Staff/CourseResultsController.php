@@ -72,12 +72,13 @@ class CourseResultsController extends Controller
       $query->where('student_id', $institutionUser->student?->id);
     }
 
-    CourseResultsUITableFilters::make($request->all(), $query)
+    $filters = CourseResultsUITableFilters::make($request->all(), $query);
+    $filters
       ->joinStudent()
       ->filterQuery()
-      ->orderByCourseOrder()
-      ->getQuery()
-      ->oldest('users.last_name');
+      ->orderByConfiguredUserName()
+      ->orderByCourseOrder();
+    $query = $filters->getQuery();
 
     return Inertia::render('institutions/courses/list-course-results', [
       'courseResults' => paginateFromRequest(
