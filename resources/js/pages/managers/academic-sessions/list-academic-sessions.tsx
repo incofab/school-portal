@@ -79,6 +79,16 @@ export default function ListAcademicSessions({ academicSessions }: Props) {
         ),
     },
     {
+      label: 'Current term',
+      value: 'current_term',
+      render: (row) =>
+        row.current_term ? (
+          <Badge colorScheme="blue">{row.current_term} term</Badge>
+        ) : (
+          <Text color="gray.500">—</Text>
+        ),
+    },
+    {
       label: 'Created',
       value: 'created_at',
       render: (row) => formatAsDate(row.created_at),

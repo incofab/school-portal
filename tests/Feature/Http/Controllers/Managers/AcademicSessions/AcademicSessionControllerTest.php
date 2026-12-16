@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\AcademicSession;
+use App\Enums\TermType;
 use App\Support\SettingsHandler;
 use App\Models\User;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -78,6 +79,83 @@ it('updates an academic session', function () {
     'title' => $newTitle,
     'order_index' => 40
   ]);
+});
+
+it('sets the current term on only one academic session', function () {
+  $previousSession = AcademicSession::factory()->create([
+    'current_term' => TermType::Second
+  ]);
+  $newSession = AcademicSession::factory()->create();
+
+  actingAs($this->manager)
+    ->putJson(route('managers.academic-sessions.update', [$newSession]), [
+      'title' => $newSession->title,
+      'order_index' => 30,
+      'current_term' => TermType::First->value
+    ])
+    ->assertOk()
+    ->assertJsonPath('academicSession.current_term', TermType::First->value);
+
+  expect($previousSession->fresh()->current_term)->toBeNull();
+  expect($newSession->fresh()->current_term)->toBe(TermType::First);
+});
+
+it('sets the current term when creating an academic session', function () {
+  $previousSession = AcademicSession::factory()->create([
+    'current_term' => TermType::Third
+  ]);
+
+  actingAs($this->manager)
+    ->postJson(route('managers.academic-sessions.store'), [
+      'title' => '2027/2028',
+      'order_index' => 40,
+      'current_term' => TermType::First->value
+    ])
+    ->assertOk()
+    ->assertJsonPath('academicSession.current_term', TermType::First->value);
+
+  expect($previousSession->fresh()->current_term)->toBeNull();
+  expect(
+    AcademicSession::query()
+      ->where('current_term', TermType::First->value)
+      ->count()
+  )->toBe(1);
+});
+
+it(
+  'clears the platform current term when it is removed from its session',
+  function () {
+    $academicSession = AcademicSession::factory()->create([
+      'current_term' => TermType::Third
+    ]);
+
+    actingAs($this->manager)
+      ->putJson(
+        route('managers.academic-sessions.update', [$academicSession]),
+        [
+          'title' => $academicSession->title,
+          'order_index' => 30,
+          'current_term' => null
+        ]
+      )
+      ->assertOk()
+      ->assertJsonPath('academicSession.current_term', null);
+
+    expect($academicSession->fresh()->current_term)->toBeNull();
+  }
+);
+
+it('validates the platform current term against the term enum', function () {
+  $academicSession = AcademicSession::factory()->create();
+
+  actingAs($this->manager)
+    ->putJson(route('managers.academic-sessions.update', [$academicSession]), [
+      'title' => $academicSession->title,
+      'order_index' => 30,
+      'current_term' => 'fourth'
+    ])
+    ->assertUnprocessable()
+    ->assertJsonValidationErrors(['current_term']);
 });
 
 it('stores an active academic session and deactivates the rest', function () {

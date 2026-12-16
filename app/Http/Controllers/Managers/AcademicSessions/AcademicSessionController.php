@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Managers\AcademicSessions;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\CreateOrUpdateAcademicSessionRequest;
+use App\Enums\TermType;
 use App\Models\AcademicSession;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -34,7 +35,13 @@ class AcademicSessionController extends Controller
   public function store(CreateOrUpdateAcademicSessionRequest $request)
   {
     $data = $request->validated();
+    $currentTerm = $data['current_term'] ?? null;
+    unset($data['current_term']);
     $academicSession = AcademicSession::query()->create($data);
+
+    if ($currentTerm) {
+      $academicSession->setCurrentTerm(TermType::from($currentTerm));
+    }
 
     if ($data['is_active'] ?? false) {
       $academicSession->activate();
@@ -58,7 +65,15 @@ class AcademicSessionController extends Controller
     AcademicSession $academicSession
   ) {
     $data = $request->validated();
+    $currentTerm = $data['current_term'] ?? null;
+    unset($data['current_term']);
     $academicSession->fill($data)->save();
+
+    if ($request->exists('current_term')) {
+      $academicSession->setCurrentTerm(
+        $currentTerm ? TermType::from($currentTerm) : null
+      );
+    }
 
     if ($data['is_active'] ?? false) {
       $academicSession->activate();

@@ -7,10 +7,12 @@ import useWebForm from '@/hooks/use-web-form';
 import useMyToast from '@/hooks/use-my-toast';
 import { Inertia } from '@inertiajs/inertia';
 import route from '@/util/route';
-import { FormControl, FormLabel, Switch, VStack } from '@chakra-ui/react';
+import { FormControl, FormLabel, Switch, Text, VStack } from '@chakra-ui/react';
 import { preventNativeSubmit } from '@/util/util';
 import InputForm from '@/components/forms/input-form';
 import { FormButton } from '@/components/buttons';
+import EnumSelect from '@/components/dropdown-select/enum-select';
+import { TermType } from '@/types/types';
 
 interface Props {
   academicSession?: AcademicSession;
@@ -22,6 +24,7 @@ export default function CreateEditAcademicSession({ academicSession }: Props) {
     title: academicSession?.title ?? '',
     order_index: String(academicSession?.order_index ?? 100),
     is_active: academicSession?.is_active ?? false,
+    current_term: academicSession?.current_term ?? '',
   });
 
   const submit = async () => {
@@ -68,6 +71,21 @@ export default function CreateEditAcademicSession({ academicSession }: Props) {
                 title="Order Index"
                 type="number"
               />
+              <FormControl>
+                <FormLabel>Current term</FormLabel>
+                <EnumSelect
+                  enumData={TermType}
+                  additionalEnumData={{ none: '' }}
+                  selectValue={webForm.data.current_term}
+                  onChange={(option: any) =>
+                    webForm.setValue('current_term', option?.value ?? '')
+                  }
+                />
+                <Text fontSize="sm" color="gray.500" mt={1}>
+                  Setting a term here marks this session as the platform’s
+                  current academic context.
+                </Text>
+              </FormControl>
               <FormControl>
                 <FormLabel>Active</FormLabel>
                 <Switch

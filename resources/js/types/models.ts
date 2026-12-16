@@ -25,6 +25,7 @@ export interface AcademicSession extends Row {
   title: string;
   order_index: number;
   is_active: boolean;
+  current_term: TermType | null;
 }
 
 export interface Faq extends Row {

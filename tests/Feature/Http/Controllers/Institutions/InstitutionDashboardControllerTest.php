@@ -3,11 +3,16 @@
 use App\Enums\Payments\PaymentPurpose;
 use App\Enums\Payments\PaymentStatus;
 use App\Enums\InstitutionUserType;
+use App\Enums\InstitutionSettingType;
+use App\Enums\TermType;
+use App\Models\AcademicSession;
 use App\Models\BankAccount;
 use App\Models\Fee;
 use App\Models\Institution;
 use App\Models\ManualPayment;
+use App\Models\InstitutionSetting;
 use App\Models\User;
+use App\Support\SettingsHandler;
 use Inertia\Testing\AssertableInertia;
 
 use function Pest\Laravel\actingAs;
@@ -107,3 +112,92 @@ it('does not expose dashboard attention summary to students', function () {
         ->where('attentionSummary', null);
     });
 });
+
+it(
+  'warns when institution academic context differs from the platform calendar',
+  function () {
+    $platformSession = AcademicSession::factory()->create([
+      'title' => '2026/2027',
+      'current_term' => TermType::Second
+    ]);
+    $institutionSession = AcademicSession::factory()->create([
+      'title' => '2025/2026'
+    ]);
+    InstitutionSetting::query()->updateOrCreate(
+      [
+        'institution_id' => $this->institution->id,
+        'key' => InstitutionSettingType::CurrentAcademicSession->value
+      ],
+      ['value' => $institutionSession->id]
+    );
+    InstitutionSetting::query()->updateOrCreate(
+      [
+        'institution_id' => $this->institution->id,
+        'key' => InstitutionSettingType::CurrentTerm->value
+      ],
+      ['value' => TermType::First->value]
+    );
+    SettingsHandler::clear();
+
+    actingAs($this->admin)
+      ->get(route('institutions.dashboard', $this->institution))
+      ->assertInertia(function (AssertableInertia $page) use (
+        $platformSession,
+        $institutionSession
+      ) {
+        $page
+          ->component('institutions/dashboard')
+          ->where(
+            'academicContextWarning.platformSession',
+            $platformSession->title
+          )
+          ->where(
+            'academicContextWarning.platformTerm',
+            TermType::Second->value
+          )
+          ->where(
+            'academicContextWarning.institutionSession',
+            $institutionSession->title
+          )
+          ->where(
+            'academicContextWarning.institutionTerm',
+            TermType::First->value
+          )
+          ->where('academicContextWarning.sessionMismatch', true)
+          ->where('academicContextWarning.termMismatch', true);
+      });
+  }
+);
+
+it(
+  'does not warn when institution academic context matches the platform calendar',
+  function () {
+    $platformSession = AcademicSession::factory()->create([
+      'current_term' => TermType::Third
+    ]);
+    InstitutionSetting::query()->updateOrCreate(
+      [
+        'institution_id' => $this->institution->id,
+        'key' => InstitutionSettingType::CurrentAcademicSession->value
+      ],
+      ['value' => $platformSession->id]
+    );
+    InstitutionSetting::query()->updateOrCreate(
+      [
+        'institution_id' => $this->institution->id,
+        'key' => InstitutionSettingType::CurrentTerm->value
+      ],
+      ['value' => TermType::Third->value]
+    );
+    SettingsHandler::clear();
+
+    actingAs($this->admin)
+      ->get(route('institutions.dashboard', $this->institution))
+      ->assertInertia(
+        fn(AssertableInertia $page) => $page
+          ->component('institutions/dashboard')
+          ->where('academicContextWarning.sessionMismatch', false)
+          ->where('academicContextWarning.termMismatch', false)
+      );
+  }
+);

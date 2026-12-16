@@ -9,11 +9,13 @@ use App\Enums\Payments\PaymentStatus;
 use App\Enums\S3Folder;
 use App\Http\Controllers\Controller;
 use App\Models\ChatThread;
+use App\Models\AcademicSession;
 use App\Models\Institution;
 use App\Models\ManualPayment;
 use App\Models\ReservedAccount;
 use App\Support\Media\MediaManager;
 use App\Support\SetupChecklistHandler;
+use App\Support\SettingsHandler;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 
@@ -34,6 +36,25 @@ class InstitutionController extends Controller
       InstitutionUserType::Admin,
       InstitutionUserType::Accountant
     ]);
+    $currentAcademicSession = AcademicSession::query()->find(
+      SettingsHandler::makeFromRoute()->getCurrentAcademicSession()
+    );
+    $platformAcademicSession = AcademicSession::query()
+      ->whereNotNull('current_term')
+      ->first();
+    $academicContextWarning = $platformAcademicSession
+      ? [
+        'platformSession' => $platformAcademicSession->title,
+        'platformTerm' => $platformAcademicSession->current_term->value,
+        'institutionSession' => $currentAcademicSession?->title,
+        'institutionTerm' => SettingsHandler::makeFromRoute()->getCurrentTerm(),
+        'sessionMismatch' =>
+          $currentAcademicSession?->isNot($platformAcademicSession) ?? true,
+        'termMismatch' =>
+          SettingsHandler::makeFromRoute()->getCurrentTerm() !==
+          $platformAcademicSession->current_term->value
+      ]
+      : null;
 
     return inertia('institutions/dashboard', [
       'institutionGroup' => $institutionGroup,
@@ -56,6 +77,7 @@ class InstitutionController extends Controller
           'canManageBankAccounts' => $currentInstitutionUser->isAdmin()
         ]
         : null,
+      'academicContextWarning' => $academicContextWarning,
       'dashboardData' => InstitutionDashboardStat::make(
         $institution,
         $currentInstitutionUser

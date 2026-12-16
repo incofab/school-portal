@@ -79,6 +79,14 @@ interface Props {
     hasBankAccounts: boolean;
     canManageBankAccounts: boolean;
   } | null;
+  academicContextWarning: {
+    platformSession: string;
+    platformTerm: string;
+    institutionSession: string | null;
+    institutionTerm: string;
+    sessionMismatch: boolean;
+    termMismatch: boolean;
+  } | null;
 }
 
 function DashboardItemCard(prop: ItemCardProps) {
@@ -148,10 +156,9 @@ export default function InstitutionDashboard({
   reservedAccounts,
   dashboardData,
   attentionSummary,
+  academicContextWarning,
 }: Props) {
-  // console.log('Dashboard data', dashboardData);
   const { currentInstitutionUser, currentUser } = useSharedProps();
-  console.log('currentInstitutionUser', currentInstitutionUser);
 
   const student = currentInstitutionUser.student;
   const { forTeacher, forAccountant } = useInstitutionRole();
@@ -352,6 +359,59 @@ export default function InstitutionDashboard({
 
   return (
     <DashboardLayout>
+      {academicContextWarning &&
+        (academicContextWarning.sessionMismatch ||
+          academicContextWarning.termMismatch) && (
+          <Alert status="warning" variant="left-accent" mb={6}>
+            <AlertIcon />
+            <Stack
+              direction={{ base: 'column', md: 'row' }}
+              align={{ base: 'stretch', md: 'center' }}
+              justify="space-between"
+              w="full"
+              spacing={3}
+            >
+              <Box>
+                <AlertTitle>Academic calendar needs attention</AlertTitle>
+                <AlertDescription>
+                  {academicContextWarning.sessionMismatch && (
+                    <Text as="span" display="block">
+                      The platform expects the{' '}
+                      <strong>{academicContextWarning.platformSession}</strong>{' '}
+                      session, but your institution is set to{' '}
+                      <strong>
+                        {academicContextWarning.institutionSession ??
+                          'no academic session'}
+                      </strong>
+                      .
+                    </Text>
+                  )}
+                  {academicContextWarning.termMismatch && (
+                    <Text as="span" display="block">
+                      The platform expects{' '}
+                      <strong>
+                        {academicContextWarning.platformTerm} term
+                      </strong>
+                      , but your institution is set to{' '}
+                      <strong>
+                        {academicContextWarning.institutionTerm} term
+                      </strong>
+                      .
+                    </Text>
+                  )}
+                  Update your academic context to match the platform calendar.
+                </AlertDescription>
+              </Box>
+              {isAdmin && (
+                <LinkButton
+                  href={instRoute('settings.create')}
+                  title="Update academic context"
+                  alignSelf={{ base: 'stretch', md: 'center' }}
+                />
+              )}
+            </Stack>
+          </Alert>
+        )}
       {forAccountant && attentionItems.length > 0 && (
         <Slab mb={6}>
           <Stack spacing={5}>
