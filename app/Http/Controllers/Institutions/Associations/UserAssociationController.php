@@ -16,6 +16,7 @@ use App\Models\UserAssociation;
 use App\Rules\ValidateExistsRule;
 use App\Support\MorphMap;
 use App\Support\UITableFilters\UserAssociationUITableFilters;
+use App\Support\UITableFilters\UserUITableFilters;
 
 class UserAssociationController extends Controller
 {
@@ -83,16 +84,21 @@ class UserAssociationController extends Controller
           break;
       }
     }
+    $userFilters = UserUITableFilters::make([], $usersQuery);
+    $users = $userFilters
+      ->orderByConfiguredUserName()
+      ->getQuery()
+      ->with('institutionUser')
+      ->limit(2000)
+      ->get()
+      ->filter(fn($item) => !empty($item->institutionUser))
+      ->values();
+
     return Inertia::render(
       'institutions/associations/create-user-association',
       [
         'associations' => Association::all(),
-        'users' => $usersQuery
-          ->with('institutionUser')
-          ->limit(2000)
-          ->get()
-          ->filter(fn($item) => !empty($item->institutionUser))
-          ->values(),
+        'users' => $users,
         'morphable' => $morphable
       ]
     );

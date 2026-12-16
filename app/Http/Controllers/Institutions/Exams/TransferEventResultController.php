@@ -43,7 +43,7 @@ class TransferEventResultController extends Controller
     if ($institutionUser->isTeacher() && $courseable) {
       $ct = CourseTeacher::query()
         ->where('course_id', $courseable->course_id)
-        ->where('teacher_user_id', $institutionUser->user_id)
+        ->where('user_id', $institutionUser->user_id)
         ->first();
       if ($ct) {
         $request->merge(['course_teacher_id' => $ct->id]);

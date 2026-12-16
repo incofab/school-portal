@@ -12,6 +12,7 @@ use App\Models\Institution;
 use App\Models\Student;
 use App\Models\User;
 use App\Rules\ValidateExistsRule;
+use App\Support\UITableFilters\StudentUITableFilters;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rules\Enum;
 use Illuminate\Validation\ValidationException;
@@ -40,8 +41,14 @@ class GuardianManagementController extends Controller
     Institution $institution,
     Classification $classification
   ) {
-    $students = $classification
+    $studentsQuery = $classification
       ->students()
+      ->getQuery()
+      ->select('students.*');
+    $studentFilters = StudentUITableFilters::make([], $studentsQuery);
+    $students = $studentFilters
+      ->filterQuery()
+      ->orderByConfiguredUserName()
       ->getQuery()
       ->with('guardian', 'user')
       ->get();

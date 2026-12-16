@@ -9,6 +9,7 @@ use App\Models\Classification;
 use App\Models\Institution;
 use App\Models\Student;
 use App\Support\Audit\AcademicActivityLogger;
+use App\Support\UITableFilters\StudentUITableFilters;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
@@ -91,11 +92,18 @@ class UpdateStudentClassController extends Controller
     Institution $institution,
     Classification $classification
   ) {
+    $studentsQuery = $classification
+      ->students()
+      ->getQuery()
+      ->select('students.*');
+    $studentFilters = StudentUITableFilters::make([], $studentsQuery);
+    $studentFilters->filterQuery()->orderByConfiguredUserName();
+
     return inertia(
       'institutions/classifications/change-multiple-students-class',
       [
-        'students' => $classification
-          ->students()
+        'students' => $studentFilters
+          ->getQuery()
           ->with('user', 'classification')
           ->get()
       ]

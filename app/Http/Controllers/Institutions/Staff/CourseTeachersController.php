@@ -36,7 +36,9 @@ class CourseTeachersController extends Controller
       ? $user->courseTeachers()->getQuery()
       : CourseTeacher::query()
     )->select('course_teachers.*');
-    CourseTeachersUITableFilters::make($request->all(), $query)->filterQuery();
+    CourseTeachersUITableFilters::make($request->all(), $query)
+      ->filterQuery()
+      ->orderByConfiguredUserName();
 
     $query = $query->with('course', 'user', 'classification')->latest('id');
 
@@ -49,7 +51,9 @@ class CourseTeachersController extends Controller
   public function search(Institution $institution, Request $request)
   {
     $query = CourseTeacher::query()->select('course_teachers.*');
-    CourseTeachersUITableFilters::make($request->all(), $query)->filterQuery();
+    CourseTeachersUITableFilters::make($request->all(), $query)
+      ->filterQuery()
+      ->orderByConfiguredUserName();
     $query = $query
       ->with('course', 'user', 'classification')
       ->latest('course_teachers.id');

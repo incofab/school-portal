@@ -8,6 +8,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Institution;
 use App\Models\InstitutionUser;
 use App\Services\Institutions\InstitutionRoleService;
+use App\Support\UITableFilters\InstitutionUserUITableFilters;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 
@@ -16,6 +17,10 @@ class ListInstitutionUserController extends Controller
   private function getQuery()
   {
     $request = request();
+    $filters = InstitutionUserUITableFilters::make(
+      ['search' => $request->input('search')],
+      InstitutionUser::query()->select('institution_users.*')
+    );
     $rolesIn = $request->roles_in;
     if ($request->staffOnly) {
       $rolesIn = [
@@ -31,8 +36,8 @@ class ListInstitutionUserController extends Controller
       ];
     }
 
-    return InstitutionUser::query()
-      ->select('institution_users.*')
+    $query = $filters
+      ->getQuery()
       // ->where('institution_users.institution_id', currentInstitution()->id)
       ->when(
         $rolesIn,
@@ -54,18 +59,11 @@ class ListInstitutionUserController extends Controller
         }
 
         return $q->where('institution_users.type', $value);
-      })
-      ->when(
-        $request->search,
-        fn($q, $value) => $q
-          ->join('users', 'users.id', 'institution_users.user_id')
-          ->where(
-            fn($q2) => $q2
-              ->where('users.last_name', 'like', "%$value%")
-              ->orWhere('users.first_name', 'like', "%$value%")
-              ->orWhere('users.other_names', 'like', "%$value%")
-          )
-      )
+      });
+
+    $filters->filterQuery()->orderByConfiguredUserName();
+
+    return $query
       ->with('user', 'student', 'roles')
       ->latest('institution_users.id');
   }

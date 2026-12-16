@@ -72,9 +72,16 @@ class StudentManagementController extends Controller
     Institution $institution,
     Classification $classification
   ) {
+    $studentsQuery = $classification
+      ->students()
+      ->getQuery()
+      ->select('students.*');
+    $studentFilters = StudentUITableFilters::make([], $studentsQuery);
+    $studentFilters->filterQuery()->orderByConfiguredUserName();
+
     return inertia('institutions/students/class-students-tiles', [
-      'students' => $classification
-        ->students()
+      'students' => $studentFilters
+        ->getQuery()
         ->with('user')
         ->get()
     ]);
@@ -90,23 +97,32 @@ class StudentManagementController extends Controller
       ->orderedByOrder()
       ->first();
 
+    $students = [];
+    if ($classification) {
+      $studentsQuery = $classification
+        ->students()
+        ->getQuery()
+        ->select('students.*');
+      $studentFilters = StudentUITableFilters::make([], $studentsQuery);
+      $studentFilters->filterQuery()->orderByConfiguredUserName();
+      $students = $studentFilters
+        ->getQuery()
+        ->with([
+          'user',
+          'classification',
+          'activeDesignationAssignments' => fn($query) => $query
+            ->where('academic_session_id', $currentAcademicSessionId)
+            ->with('designation')
+        ])
+        ->get();
+    }
+
     return inertia('institutions/students/class-students-id-cards', [
       'classification' => $classification,
       'classifications' => Classification::query()
         ->orderedByOrder()
         ->get(),
-      'students' => $classification
-        ? $classification
-          ->students()
-          ->with([
-            'user',
-            'classification',
-            'activeDesignationAssignments' => fn($query) => $query
-              ->where('academic_session_id', $currentAcademicSessionId)
-              ->with('designation')
-          ])
-          ->get()
-        : []
+      'students' => $students
     ]);
   }
 

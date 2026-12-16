@@ -23,11 +23,15 @@ class SearchStudentController extends Controller
     );
 
     $query = Student::query()->select('students.*');
-    StudentUITableFilters::make($request->all(), $query)->filterQuery();
+    $filters = StudentUITableFilters::make($request->all(), $query);
+    $filters->filterQuery()->orderByConfiguredUserName();
 
     return response()->json([
       'result' => paginateFromRequest(
-        $query->with('user', 'classification')->latest('students.id')
+        $filters
+          ->getQuery()
+          ->with('user', 'classification')
+          ->latest('students.id')
       )
     ]);
   }

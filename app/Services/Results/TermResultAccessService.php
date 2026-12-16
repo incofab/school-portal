@@ -196,13 +196,18 @@ class TermResultAccessService
     if ($valid) {
       return successRes();
     }
-
+    // info(
+    //   "Pin {$pin->pin} is for academic session ID {$pin->academic_session_id} but trying to activate result for academic session {$termResult->academic_session_id}" .
+    //     " (term result ID {$termResult->id}), Pin term result ID {$pin->term_result_id}, Pin term {$pin->term?->value}, Result term {$termResult->term?->value}"
+    // );
     $pinAcademicSession = $pin->academicSession;
     $message = $pinAcademicSession
-      ? "This pin can only be used for {$pinAcademicSession->name} Academic Session."
+      ? "This pin can only be used for {$pinAcademicSession->title} Academic Session."
       : 'Invalid pin combination.';
 
-    return failRes($message);
+    return failRes(
+      $message . ' Please login to see if result is already activated.'
+    );
   }
 
   public function activate(

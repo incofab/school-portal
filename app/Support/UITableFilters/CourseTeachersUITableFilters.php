@@ -5,7 +5,7 @@ namespace App\Support\UITableFilters;
 class CourseTeachersUITableFilters extends BaseUITableFilter
 {
   protected array $sortableColumns = [
-    'createdAt' => 'created_at'
+    'createdAt' => 'course_teachers.created_at'
   ];
 
   protected function extraValidationRules(): array
@@ -34,7 +34,7 @@ class CourseTeachersUITableFilters extends BaseUITableFilter
   {
     $this->callOnce(
       'joinUser',
-      fn() => $this->baseQuery->join(
+      fn() => $this->baseQuery->leftJoin(
         'users',
         'users.id',
         'course_teachers.user_id'
@@ -58,6 +58,8 @@ class CourseTeachersUITableFilters extends BaseUITableFilter
 
   protected function directQuery()
   {
+    $this->joinUser();
+
     $this->baseQuery
       ->when(
         $this->requestGet('institution_id'),

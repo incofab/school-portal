@@ -62,6 +62,9 @@ class TermResultActivationController extends Controller
       throw ValidationException::withMessages(['pin' => 'Invalid pin']);
     }
     $institution = $pin->institution;
+    $settingHandler = SettingsHandler::makeFromInstitution($institution);
+    $currentAcademicSessionId = $settingHandler->getCurrentAcademicSession();
+    $currentTerm = $settingHandler->getCurrentTerm();
 
     $student = $this->resultAccess->findStudentForPin(
       $pin,
@@ -92,7 +95,13 @@ class TermResultActivationController extends Controller
     }
 
     if ($count === 1) {
-      return $this->activateResult($termResults->first(), $pin, $student);
+      $termResult = $termResults->first();
+      if (
+        $termResult->academic_session_id == $currentAcademicSessionId &&
+        $termResult->term->value == $currentTerm
+      ) {
+        return $this->activateResult($termResults->first(), $pin, $student);
+      }
     }
 
     return response()->json([
@@ -117,28 +126,29 @@ class TermResultActivationController extends Controller
     if (!$academicSessionId || !$currentTerm) {
       return $termResults;
     }
-    $currentTermResult = TermResult::where(
-      'academic_session_id',
-      $academicSessionId
-    )
+    $currentTermResult = TermResult::query()
+      ->where('academic_session_id', $academicSessionId)
       ->where('term', $currentTerm)
       ->where('institution_id', $institution->id)
       ->where('student_id', $student->id)
       ->where('for_mid_term', false)
+      ->with('academicSession', 'classification')
       ->first();
-    $last5Results = TermResult::where('institution_id', $institution->id)
-      ->where('student_id', $student->id)
-      ->where('for_mid_term', false)
-      ->latest('id')
-      ->take(5)
-      ->get();
 
     if ($currentTermResult && $termResults->doesntContain($currentTermResult)) {
-      return $termResults->push($currentTermResult);
-    }
-    foreach ($last5Results as $result) {
-      if ($termResults->doesntContain($result)) {
-        $termResults->push($result);
+      $termResults->push($currentTermResult);
+    } else {
+      $last5Results = TermResult::where('institution_id', $institution->id)
+        ->where('student_id', $student->id)
+        ->where('for_mid_term', false)
+        ->with('academicSession', 'classification')
+        ->latest('id')
+        ->take(5)
+        ->get();
+      foreach ($last5Results as $result) {
+        if ($termResults->doesntContain($result)) {
+          $termResults->push($result);
+        }
       }
     }
 

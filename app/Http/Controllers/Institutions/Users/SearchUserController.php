@@ -23,7 +23,9 @@ class SearchUserController extends Controller
     );
 
     $query = User::query()->select('users.*');
-    UserUITableFilters::make($request->all(), $query)->filterQuery();
+    UserUITableFilters::make($request->all(), $query)
+      ->filterQuery()
+      ->orderByConfiguredUserName();
 
     return response()->json([
       'result' => paginateFromRequest($query)

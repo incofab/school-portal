@@ -17,6 +17,8 @@ use App\Services\Institutions\InstitutionRoleService;
 use App\Support\Audit\ModelAudit;
 use App\Support\Audit\SecurityActivityLogger;
 use App\Support\SettingsHandler;
+use App\Support\UITableFilters\InstitutionUserUITableFilters;
+use App\Support\UITableFilters\StudentUITableFilters;
 use Illuminate\Http\Request;
 use Storage;
 
@@ -97,8 +99,15 @@ class InstitutionUserController extends Controller
     $currentAcademicSessionId = SettingsHandler::makeFromRoute()->getCurrentAcademicSession();
     if (!empty($classification)) {
       // Returns Students
-      $persons = $classification
+      $studentsQuery = $classification
         ->students()
+        ->getQuery()
+        ->select('students.*');
+      $studentFilters = StudentUITableFilters::make([], $studentsQuery);
+      $persons = $studentFilters
+        ->filterQuery()
+        ->orderByConfiguredUserName()
+        ->getQuery()
         ->with([
           'user',
           'activeDesignationAssignments' => fn($query) => $query
@@ -108,16 +117,21 @@ class InstitutionUserController extends Controller
         ->get();
     } else {
       // Returns Staff
-      $persons = InstitutionUser::whereIn(
+      $staffQuery = InstitutionUser::whereIn(
         'type',
         array_map(fn($type) => $type->value, InstitutionUserType::staffTypes())
       )
+        ->select('institution_users.*')
         ->with([
           'user',
           'activeDesignationAssignments' => fn($query) => $query
             ->where('academic_session_id', $currentAcademicSessionId)
             ->with('designation')
-        ])
+        ]);
+      $staffFilters = InstitutionUserUITableFilters::make([], $staffQuery);
+      $persons = $staffFilters
+        ->orderByConfiguredUserName()
+        ->getQuery()
         ->get();
     }
 

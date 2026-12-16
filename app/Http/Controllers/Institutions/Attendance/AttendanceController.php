@@ -18,6 +18,7 @@ use App\Models\Classification;
 use App\Rules\ValidateExistsRule;
 use App\Support\UITableFilters\AttendanceUITableFilters;
 use App\Support\UITableFilters\BaseUITableFilter;
+use App\Support\UITableFilters\InstitutionUserUITableFilters;
 use Illuminate\Validation\Rule;
 
 class AttendanceController extends Controller
@@ -34,14 +35,19 @@ class AttendanceController extends Controller
 
   function create(Institution $institution)
   {
-    $staff = InstitutionUser::query()
+    $staffQuery = InstitutionUser::query()
+      ->select('institution_users.*')
       ->where('institution_id', $institution->id)
       ->whereIn('type', [
         InstitutionUserType::Admin->value,
         InstitutionUserType::Teacher->value,
         InstitutionUserType::Accountant->value
       ])
-      ->with('user')
+      ->with('user');
+    $staffFilters = InstitutionUserUITableFilters::make([], $staffQuery);
+    $staff = $staffFilters
+      ->orderByConfiguredUserName()
+      ->getQuery()
       ->orderBy('type')
       ->latest('institution_users.id')
       ->get();

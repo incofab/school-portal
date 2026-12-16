@@ -174,6 +174,7 @@ class CoursesController extends Controller
   public function store(Institution $institution, Request $request)
   {
     $data = $request->validate(Course::createRule());
+    $data['order'] = $data['order'] ?? 0;
     $institution->courses()->create($data);
 
     return $this->ok();
@@ -183,6 +184,7 @@ class CoursesController extends Controller
   {
     $data = $request->validate(Course::createRule(null, 'courses.*.'));
     foreach ($data['courses'] as $key => $value) {
+      $value['order'] = $value['order'] ?? 0;
       $institution->courses()->create($value);
     }
 

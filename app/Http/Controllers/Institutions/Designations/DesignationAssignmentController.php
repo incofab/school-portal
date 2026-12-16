@@ -11,6 +11,8 @@ use App\Models\Designation;
 use App\Models\DesignationAssignment;
 use App\Models\Institution;
 use App\Models\InstitutionUser;
+use App\Support\UITableFilters\DesignationAssignmentUITableFilters;
+use App\Support\UITableFilters\InstitutionUserUITableFilters;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
@@ -27,13 +29,15 @@ class DesignationAssignmentController extends Controller
 
   public function index(Institution $institution, Request $request)
   {
-    $query = DesignationAssignment::query()->with([
-      'designation',
-      'institutionUser.user',
-      'institutionUser.student',
-      'classification',
-      'academicSession'
-    ]);
+    $query = DesignationAssignment::query()
+      ->select('designation_assignments.*')
+      ->with([
+        'designation',
+        'institutionUser.user',
+        'institutionUser.student',
+        'classification',
+        'academicSession'
+      ]);
     $query->when(
       $request->filled('academic_session_id'),
       fn($q) => $q->where(
@@ -74,10 +78,14 @@ class DesignationAssignmentController extends Controller
       )
     );
 
+    $filters = DesignationAssignmentUITableFilters::make([], $query);
+    $filters->filterQuery()->orderByConfiguredUserName();
+
     return Inertia::render(
       'institutions/designations/list-designation-assignments',
       [
-        'assignments' => $query
+        'assignments' => $filters
+          ->getQuery()
           ->latest('assigned_at')
           ->paginate(25)
           ->withQueryString(),
@@ -133,7 +141,8 @@ class DesignationAssignmentController extends Controller
       fn($classId) => ($countsByClass[$classId] ?? 0) <
         $designation->max_holders
     );
-    $people = InstitutionUser::query()
+    $peopleQuery = InstitutionUser::query()
+      ->select('institution_users.*')
       ->where('status', InstitutionUserStatus::Active->value)
       ->whereDoesntHave(
         'designationAssignments',
@@ -171,8 +180,12 @@ class DesignationAssignmentController extends Controller
       ->with([
         'user:id,first_name,last_name,other_names',
         'student.classification'
-      ])
-      ->orderBy('id')
+      ]);
+    $peopleFilters = InstitutionUserUITableFilters::make([], $peopleQuery);
+    $people = $peopleFilters
+      ->orderByConfiguredUserName()
+      ->getQuery()
+      ->orderBy('institution_users.id')
       ->get();
 
     return response()->json([
