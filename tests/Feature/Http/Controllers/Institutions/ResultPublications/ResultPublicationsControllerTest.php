@@ -461,6 +461,230 @@ it(
   }
 );
 
+it(
+  'charges the institution group for combined student growth across institutions',
+  function () {
+    $unitAmount = 5000;
+    $openingBalance = 100000;
+    $termResultProp = [
+      'academic_session_id' => $this->academicSession->id,
+      'term' => $this->term->value
+    ];
+    $institutionB = Institution::factory()->create([
+      'institution_group_id' => $this->institutionGroup->id
+    ]);
+    $classB = Classification::factory()
+      ->for($institutionB)
+      ->create();
+    InstitutionSetting::factory()
+      ->academicSession($institutionB, $this->academicSession)
+      ->create();
+    InstitutionSetting::factory()
+      ->term($institutionB, $this->term->value)
+      ->create();
+
+    $this->institutionGroup->update(['credit_wallet' => $openingBalance]);
+    $this->priceList->update([
+      'payment_structure' => PaymentStructure::PerStudentPerTerm->value,
+      'amount' => $unitAmount
+    ]);
+
+    $resultsA = TermResult::factory(2)
+      ->withInstitution($this->institution)
+      ->create([
+        ...$termResultProp,
+        'classification_id' => $this->classes->first()->id
+      ]);
+    $resultsB = TermResult::factory(1)
+      ->withInstitution($institutionB)
+      ->create([...$termResultProp, 'classification_id' => $classB->id]);
+    $preview = $this->get(
+      route('institutions.result-publications.create', [
+        $this->institution,
+        'academic_session_id' => $this->academicSession->id,
+        'term' => $this->term->value
+      ])
+    );
+    $preview->assertInertia(
+      fn($page) => $page
+        ->where('publicationBilling.num_of_students', 3)
+        ->where('publicationBilling.amount_to_pay', 3 * $unitAmount)
+        ->where(
+          'publicationBilling.results_to_publish_count',
+          $resultsA->count()
+        )
+    );
+
+    postJson(
+      route('institutions.result-publications.store', $this->institution),
+      [
+        'classifications' => [$this->classes->first()->id],
+        ...$termResultProp
+      ]
+    )->assertOk();
+
+    $publication = ResultPublication::query()
+      ->where('institution_group_id', $this->institutionGroup->id)
+      ->where('academic_session_id', $this->academicSession->id)
+      ->where('term', $this->term->value)
+      ->firstOrFail();
+
+    expect($publication)
+      ->num_of_students->toBe(3)
+      ->num_of_results->toBe($resultsA->count());
+    expect($this->institutionGroup->fresh())->credit_wallet->toBe(
+      (float) ($openingBalance - 3 * $unitAmount)
+    );
+
+    $this->actingAs($institutionB->createdBy);
+    postJson(route('institutions.result-publications.store', $institutionB), [
+      'classifications' => [$classB->id],
+      ...$termResultProp
+    ])->assertOk();
+
+    $publication->refresh();
+    expect($publication)
+      ->num_of_students->toBe(3)
+      ->num_of_results->toBe($resultsA->count() + $resultsB->count());
+    expect($this->institutionGroup->fresh())->credit_wallet->toBe(
+      (float) ($openingBalance - 3 * $unitAmount)
+    );
+
+    $newResultB = TermResult::factory(1)
+      ->withInstitution($institutionB)
+      ->create([...$termResultProp, 'classification_id' => $classB->id]);
+
+    postJson(route('institutions.result-publications.store', $institutionB), [
+      'classifications' => [$classB->id],
+      ...$termResultProp
+    ])->assertOk();
+
+    $publication->refresh();
+    expect($publication)
+      ->num_of_students->toBe(4)
+      ->num_of_results->toBe(
+        $resultsA->count() + $resultsB->count() + $newResultB->count()
+      );
+    expect($this->institutionGroup->fresh())->credit_wallet->toBe(
+      (float) ($openingBalance - 4 * $unitAmount)
+    );
+
+    $transactions = $publication->transactions;
+    expect($transactions)->toHaveCount(2);
+    expect($transactions->sum('amount'))->toBe((float) (4 * $unitAmount));
+  }
+);
+
+it(
+  'tracks group-wide student growth across institutions and terms per session',
+  function () {
+    $unitAmount = 4000;
+    $openingBalance = 100000;
+    $institutionB = Institution::factory()->create([
+      'institution_group_id' => $this->institutionGroup->id
+    ]);
+    $classB = Classification::factory()
+      ->for($institutionB)
+      ->create();
+    InstitutionSetting::factory()
+      ->academicSession($institutionB, $this->academicSession)
+      ->create();
+    InstitutionSetting::factory()
+      ->term($institutionB, $this->term->value)
+      ->create();
+    $this->institutionGroup->update(['credit_wallet' => $openingBalance]);
+    $this->priceList->update([
+      'payment_structure' => PaymentStructure::PerStudentPerSession->value,
+      'amount' => $unitAmount
+    ]);
+
+    $resultsA = TermResult::factory(2)
+      ->withInstitution($this->institution)
+      ->create([
+        'classification_id' => $this->classes->first()->id,
+        'academic_session_id' => $this->academicSession->id,
+        'term' => $this->term->value
+      ]);
+    $resultsB = TermResult::factory(1)
+      ->withInstitution($institutionB)
+      ->create([
+        'classification_id' => $classB->id,
+        'academic_session_id' => $this->academicSession->id,
+        'term' => $this->term->value
+      ]);
+    $payloadA = [
+      'classifications' => [$this->classes->first()->id],
+      'academic_session_id' => $this->academicSession->id,
+      'term' => $this->term->value
+    ];
+
+    postJson(
+      route('institutions.result-publications.store', $this->institution),
+      $payloadA
+    )->assertOk();
+    $publication = ResultPublication::query()
+      ->where('institution_group_id', $this->institutionGroup->id)
+      ->where('academic_session_id', $this->academicSession->id)
+      ->firstOrFail();
+
+    expect($publication)
+      ->num_of_students->toBe(3)
+      ->num_of_results->toBe($resultsA->count());
+    expect($this->institutionGroup->fresh())->credit_wallet->toBe(
+      (float) ($openingBalance - 3 * $unitAmount)
+    );
+
+    $this->actingAs($institutionB->createdBy);
+    $secondTermResult = TermResult::factory()->create([
+      'institution_id' => $institutionB->id,
+      'student_id' => $resultsB->first()->student_id,
+      'classification_id' => $classB->id,
+      'academic_session_id' => $this->academicSession->id,
+      'term' => TermType::Second->value
+    ]);
+    postJson(route('institutions.result-publications.store', $institutionB), [
+      'classifications' => [$classB->id],
+      'academic_session_id' => $this->academicSession->id,
+      'term' => TermType::Second->value
+    ])->assertOk();
+
+    $publication->refresh();
+    expect($publication)
+      ->num_of_students->toBe(3)
+      ->num_of_results->toBe($resultsA->count() + $resultsB->count() + 1);
+    expect($this->institutionGroup->fresh())->credit_wallet->toBe(
+      (float) ($openingBalance - 3 * $unitAmount)
+    );
+
+    $newStudentResult = TermResult::factory(1)
+      ->withInstitution($institutionB)
+      ->create([
+        'classification_id' => $classB->id,
+        'academic_session_id' => $this->academicSession->id,
+        'term' => TermType::Second->value
+      ]);
+    postJson(route('institutions.result-publications.store', $institutionB), [
+      'classifications' => [$classB->id],
+      'academic_session_id' => $this->academicSession->id,
+      'term' => TermType::Second->value
+    ])->assertOk();
+
+    $publication->refresh();
+    expect($publication)
+      ->num_of_students->toBe(4)
+      ->num_of_results->toBe(
+        $resultsA->count() + $resultsB->count() + 1 + $newStudentResult->count()
+      );
+    expect($this->institutionGroup->fresh())->credit_wallet->toBe(
+      (float) ($openingBalance - 4 * $unitAmount)
+    );
+    expect($publication->transactions)->toHaveCount(2);
+    expect($publication->transactions->sum('amount'))->toBe(
+      (float) (4 * $unitAmount)
+    );
+  }
+);
+
 it('tests for payment Structure: PerSession', function () {
   $paymentStructure = PaymentStructure::PerSession;
   $termResultProp = [
@@ -703,7 +927,7 @@ it('credits partners after successful result publication', function () {
 
   // 4) Find the newly created publication and its related transaction
   $publication = ResultPublication::latest()->first();
-  $transaction = $publication->transaction;
+  $transaction = $publication->transactions()->firstOrFail();
 
   // 5) Calculate what the partner *should* have received
   $totalAmountPaid = $this->priceList->amount;
@@ -755,7 +979,7 @@ it(
     )->assertOk();
 
     $publication = ResultPublication::latest()->first();
-    $transaction = $publication->transaction;
+    $transaction = $publication->transactions()->firstOrFail();
     $expectedPartnerCommission = ($transaction->amount / 400) * 100;
     $expectedReferralCommission =
       $expectedPartnerCommission * ($partner->referral_commission / 100);

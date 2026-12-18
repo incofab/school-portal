@@ -331,9 +331,12 @@ class Institution extends BaseModel
       'id', // Foreign key on User table
       'id', // Local key on Institution table
       'user_id' // Local key on InstitutionUser table
-    )->whereHas('institutionUsers', function ($query) {
-      $query->where('type', InstitutionUserType::Student);
-    });
+    )
+    ->where('institution_users.type', InstitutionUserType::Student);
+
+    // ->whereHas('institutionUsers', function ($query) {
+    //   $query->where('type', InstitutionUserType::Student);
+    // });
   }
 
   public function teachers()

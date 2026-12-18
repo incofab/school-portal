@@ -1,5 +1,6 @@
 import React from 'react';
 import {
+  AcademicSession,
   Institution,
   InstitutionGroup,
   Partner,
@@ -38,15 +39,24 @@ import { useModalValueToggle } from '@/hooks/use-modal-toggle';
 import GenerateInvoiceModal from './generate-invoice-modal';
 import { dateTimeFormat, formatAsDate } from '@/util/util';
 import ChangeInstitutionGroupPartnerModal from '@/components/modals/change-institution-group-partner-modal';
+import {
+  PublicationStatusLegend,
+  institutionGroupPublicationStatus,
+  publicationStatusCellProps,
+} from '@/components/publication-status';
 
 interface InstitutionGroupWithMeta extends InstitutionGroup {
   institutions_count: number;
-  institutions: Institution[];
+  institutions: (Institution & {
+    publication_periods: { academic_session_id: number; term: string }[];
+  })[];
   latest_result_publication: ResultPublication | null;
+  price_lists: { type: string; payment_structure: string }[];
 }
 
 interface Props {
   institutionGroups: PaginationResponse<InstitutionGroupWithMeta>;
+  academicSessions: AcademicSession[];
   stats: {
     active_count: number;
     suspended_count: number;
@@ -63,6 +73,7 @@ function NumberFormatter(number: number) {
 
 export default function ListInstitutionGropus({
   institutionGroups,
+  academicSessions,
   stats,
 }: Props) {
   const deleteForm = useWebForm({});
@@ -138,6 +149,10 @@ export default function ListInstitutionGropus({
           dateTimeFormat
         )}`;
       },
+      cellProps: (row) =>
+        publicationStatusCellProps(
+          institutionGroupPublicationStatus(row, academicSessions)
+        ),
     },
     {
       label: 'Credit (₦)',
@@ -271,6 +286,7 @@ export default function ListInstitutionGropus({
                   : undefined,
             })}
           />
+          <PublicationStatusLegend />
         </SlabBody>
       </Slab>
       {invoiceModalToggle.state && (

@@ -278,10 +278,15 @@ abstract class PublishResult
 
   private function countStudents(): int
   {
-    return $this->institution
-      ->institutionUsers()
-      ->where('type', InstitutionUserType::Student)
-      ->count();
+    return $this->institutionGroup
+      ->institutions()
+      ->withCount([
+        'institutionUsers as student_users_count' => fn($query) => $query
+          ->withoutGlobalScope('institution')
+          ->where('type', InstitutionUserType::Student->value)
+      ])
+      ->get()
+      ->sum('student_users_count');
   }
 
   public static function make(

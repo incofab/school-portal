@@ -209,6 +209,7 @@ export interface Transaction extends InstitutionRow {
   transactionable_id: number;
   transactionable_type: string;
   institution_group?: InstitutionGroup;
+  institution?: Institution;
 }
 
 export interface SchoolActivity extends Row {
@@ -1106,7 +1107,7 @@ export interface ResultPublication extends InstitutionRow {
   institution_group?: InstitutionGroup;
   academic_session?: AcademicSession;
   staff?: User;
-  transaction?: Transaction;
+  transactions?: Transaction[];
 }
 
 export interface GuardianStudent extends InstitutionRow {

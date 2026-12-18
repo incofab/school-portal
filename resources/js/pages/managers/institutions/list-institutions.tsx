@@ -1,5 +1,6 @@
 import React from 'react';
 import {
+  AcademicSession,
   Institution,
   InstitutionGroup,
   ResultPublication,
@@ -20,14 +21,23 @@ import ButtonSwitch from '@/components/button-switch';
 import { Div } from '@/components/semantic';
 import useIsAdminManager from '@/hooks/use-is-admin-manager';
 import { dateTimeFormat, formatAsDate } from '@/util/util';
+import {
+  PublicationStatusLegend,
+  institutionPublicationStatus,
+  publicationStatusCellProps,
+} from '@/components/publication-status';
 
 interface InstitutionWithMeta extends Institution {
   classifications_count: number;
-  institution_group: InstitutionGroup;
+  institution_group: InstitutionGroup & {
+    price_lists: { type: string; payment_structure: string }[];
+  };
   latest_result_publication: ResultPublication | null;
+  publication_periods: { academic_session_id: number; term: string }[];
 }
 interface Props {
   institutions: PaginationResponse<InstitutionWithMeta>;
+  academicSessions: AcademicSession[];
   stats: {
     active_count: number;
     suspended_count: number;
@@ -35,7 +45,11 @@ interface Props {
   };
 }
 
-export default function ListInstitutions({ institutions, stats }: Props) {
+export default function ListInstitutions({
+  institutions,
+  academicSessions,
+  stats,
+}: Props) {
   const deleteForm = useWebForm({});
   const { handleResponseToast } = useMyToast();
   const suspensionForm = useWebForm({});
@@ -95,6 +109,10 @@ export default function ListInstitutions({ institutions, stats }: Props) {
           dateTimeFormat
         )}`;
       },
+      cellProps: (row) =>
+        publicationStatusCellProps(
+          institutionPublicationStatus(row, academicSessions)
+        ),
     },
     {
       label: 'Classes',
@@ -179,6 +197,7 @@ export default function ListInstitutions({ institutions, stats }: Props) {
                   : undefined,
             })}
           />
+          <PublicationStatusLegend />
         </SlabBody>
       </Slab>
     </ManagerDashboardLayout>

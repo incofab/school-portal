@@ -58,7 +58,7 @@ class GenerateInvoice
         ->where([
           'institution_group_id' => $this->institutionGroup->id,
           'academic_session_id' => $this->academicSession->id,
-          'institution_id' => $inst->id,
+          // 'institution_id' => $inst->id,
           'payment_structure' => $priceList->payment_structure,
           ...$isTermly ? ['term' => $this->term] : []
         ])

@@ -25,7 +25,16 @@ import { ManagerRole } from '@/types/types';
 import { InertiaLink } from '@inertiajs/inertia-react';
 import { PageTitle } from '@/components/page-header';
 import { formatAsCurrency } from '@/util/util';
-import { CurrencyDollarIcon } from '@heroicons/react/24/solid';
+import {
+  AcademicCapIcon,
+  BanknotesIcon,
+  BuildingLibraryIcon,
+  BuildingOffice2Icon,
+  ChartBarIcon,
+  ClockIcon,
+  CurrencyDollarIcon,
+  WalletIcon,
+} from '@heroicons/react/24/solid';
 import { PencilIcon } from '@heroicons/react/24/outline';
 import { LinkButton } from '@/components/buttons';
 import useWebForm from '@/hooks/use-web-form';
@@ -33,7 +42,16 @@ import useMyToast from '@/hooks/use-my-toast';
 import { Inertia } from '@inertiajs/inertia';
 
 interface Props {
-  commissionBalance: number;
+  dashboardMetrics?: {
+    creditBalance: number;
+    totalCommissions: number;
+    commissionPayoutBalance: number;
+    pendingWithdrawals: number;
+    loansOwing: number;
+    activeSchoolsCount: number;
+    institutionsCount: number;
+    institutionGroupsCount: number;
+  } | null;
   attentionSummary?: {
     pendingWithdrawalsCount: number;
   } | null;
@@ -48,7 +66,6 @@ interface Props {
     registrationRequestsCount: number;
     partnerUsersCount: number;
     bankAccountsCount: number;
-    pendingWithdrawalsCount: number;
     totalWithdrawalsCount: number;
   } | null;
 }
@@ -113,9 +130,18 @@ interface PartnerMetricCardProps {
   label: string;
   value: string | number;
   tone: string;
+  icon?: ItemCardProps['icon'];
 }
 
-function PartnerMetricCard({ label, value, tone }: PartnerMetricCardProps) {
+function PartnerMetricCard({
+  label,
+  value,
+  tone,
+  icon,
+}: PartnerMetricCardProps) {
+  const iconBackground = useColorModeValue(`${tone}.100`, `${tone}.900`);
+  const iconColor = useColorModeValue(`${tone}.700`, `${tone}.200`);
+
   return (
     <Box
       borderWidth={1}
@@ -126,18 +152,32 @@ function PartnerMetricCard({ label, value, tone }: PartnerMetricCardProps) {
       py={4}
       minH="96px"
     >
-      <Text fontSize="sm" color={useColorModeValue('gray.600', 'gray.300')}>
-        {label}
-      </Text>
-      <Text fontSize="2xl" fontWeight="bold" mt={2}>
-        {value}
-      </Text>
+      <HStack justify="space-between" align="flex-start" spacing={3}>
+        <Box>
+          <Text fontSize="sm" color={useColorModeValue('gray.600', 'gray.300')}>
+            {label}
+          </Text>
+          <Text fontSize="2xl" fontWeight="bold" mt={2}>
+            {value}
+          </Text>
+        </Box>
+        {icon && (
+          <Box
+            p={2}
+            borderRadius="full"
+            background={iconBackground}
+            color={iconColor}
+          >
+            <Icon as={icon} boxSize={5} />
+          </Box>
+        )}
+      </HStack>
     </Box>
   );
 }
 
 function ManagerDashboard({
-  commissionBalance,
+  dashboardMetrics,
   attentionSummary,
   partnerProfile,
   partnerAnalytics,
@@ -171,8 +211,8 @@ function ManagerDashboard({
 
   const items: ItemCardProps[] = [
     {
-      title: formatAsCurrency(commissionBalance),
-      desc: 'Commission Balance',
+      title: 'Withdraw Commission',
+      desc: 'Manage your commission and withdrawal requests.',
       route: route('managers.withdrawals.index'),
       icon: CurrencyDollarIcon,
       roles: [ManagerRole.Partner],
@@ -219,6 +259,63 @@ function ManagerDashboard({
             </SlabBody>
           </Slab>
         )}
+
+      {dashboardMetrics && (
+        <SimpleGrid
+          spacing={4}
+          columns={{ base: 1, sm: 2, lg: 3, xl: 4 }}
+          mt={5}
+        >
+          <PartnerMetricCard
+            label="Total Credit Balance"
+            value={formatAsCurrency(dashboardMetrics.creditBalance)}
+            tone="blue"
+            icon={WalletIcon}
+          />
+          <PartnerMetricCard
+            label="Commissions Earned"
+            value={formatAsCurrency(dashboardMetrics.totalCommissions)}
+            tone="purple"
+            icon={ChartBarIcon}
+          />
+          <PartnerMetricCard
+            label="Commission Wallet"
+            value={formatAsCurrency(dashboardMetrics.commissionPayoutBalance)}
+            tone="green"
+            icon={CurrencyDollarIcon}
+          />
+          <PartnerMetricCard
+            label="Pending Withdrawals"
+            value={formatAsCurrency(dashboardMetrics.pendingWithdrawals)}
+            tone="teal"
+            icon={ClockIcon}
+          />
+          <PartnerMetricCard
+            label="Loans Owing"
+            value={formatAsCurrency(dashboardMetrics.loansOwing)}
+            tone="orange"
+            icon={BanknotesIcon}
+          />
+          <PartnerMetricCard
+            label="Active Schools"
+            value={dashboardMetrics.activeSchoolsCount}
+            tone="cyan"
+            icon={AcademicCapIcon}
+          />
+          <PartnerMetricCard
+            label="Total Institutions"
+            value={dashboardMetrics.institutionsCount}
+            tone="blue"
+            icon={BuildingOffice2Icon}
+          />
+          <PartnerMetricCard
+            label="Institution Groups"
+            value={dashboardMetrics.institutionGroupsCount}
+            tone="pink"
+            icon={BuildingLibraryIcon}
+          />
+        </SimpleGrid>
+      )}
 
       {isPartner && (
         <>
@@ -300,16 +397,6 @@ function ManagerDashboard({
           {partnerAnalytics && (
             <SimpleGrid spacing={4} columns={{ base: 1, sm: 2, lg: 4 }} mt={5}>
               <PartnerMetricCard
-                label="School Groups"
-                value={partnerAnalytics.institutionGroupsCount}
-                tone="teal"
-              />
-              <PartnerMetricCard
-                label="Schools"
-                value={partnerAnalytics.institutionsCount}
-                tone="cyan"
-              />
-              <PartnerMetricCard
                 label="Registration Requests"
                 value={partnerAnalytics.registrationRequestsCount}
                 tone="orange"
@@ -325,19 +412,9 @@ function ManagerDashboard({
                 tone="blue"
               />
               <PartnerMetricCard
-                label="Pending Withdrawals"
-                value={partnerAnalytics.pendingWithdrawalsCount}
-                tone="yellow"
-              />
-              <PartnerMetricCard
                 label="Total Withdrawals"
                 value={partnerAnalytics.totalWithdrawalsCount}
                 tone="gray"
-              />
-              <PartnerMetricCard
-                label="Commission Balance"
-                value={formatAsCurrency(commissionBalance)}
-                tone="green"
               />
             </SimpleGrid>
           )}

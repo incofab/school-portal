@@ -10,6 +10,7 @@ use App\Models\Partner;
 use App\Models\RegistrationRequest;
 use App\Models\User;
 use App\Models\Withdrawal;
+use App\Support\Managers\ManagerDashboardMetrics;
 use Illuminate\Http\Request;
 
 class ManagerController extends Controller
@@ -22,7 +23,6 @@ class ManagerController extends Controller
       ? $partner->partnerUsers()->pluck('user_id')
       : collect();
 
-    $commissionBalance = $partner?->wallet ?? 0;
     $attentionSummary = $user->isAdmin()
       ? [
         'pendingWithdrawalsCount' => Withdrawal::query()
@@ -46,16 +46,11 @@ class ManagerController extends Controller
           ->count(),
         'partnerUsersCount' => $partnerUserIds->count(),
         'bankAccountsCount' => $partner->bankAccounts()->count(),
-        'pendingWithdrawalsCount' => $partner
-          ->withdrawals()
-          ->where('status', WithdrawalStatus::Pending->value)
-          ->count(),
         'totalWithdrawalsCount' => $partner->withdrawals()->count()
       ]
       : null;
 
     return inertia('managers/dashboard', [
-      'commissionBalance' => $commissionBalance,
       'attentionSummary' => $attentionSummary,
       'partnerProfile' => $partner
         ? [
@@ -64,7 +59,8 @@ class ManagerController extends Controller
           'canUpdate' => $user->isPartnerAdmin()
         ]
         : null,
-      'partnerAnalytics' => $partnerAnalytics
+      'partnerAnalytics' => $partnerAnalytics,
+      'dashboardMetrics' => app(ManagerDashboardMetrics::class)->for($user)
     ]);
   }
 

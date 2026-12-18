@@ -19,8 +19,8 @@ class ResultPublicationsController extends Controller
   function index(Institution $institution)
   {
     $query = ResultPublication::query()
-      ->where('institution_id', $institution->id)
-      ->with('academicSession', 'transaction', 'staff')
+      ->where('institution_group_id', $institution->institution_group_id)
+      ->with('academicSession', 'transactions.institution', 'staff')
       ->latest('id');
     return inertia(
       'institutions/result-publications/list-result-publications',

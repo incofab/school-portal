@@ -29,8 +29,11 @@ class ResultPublication extends BaseModel
   {
     return $this->belongsTo(AcademicSession::class);
   }
-  public function transaction()
+  public function transactions()
   {
-    return $this->morphOne(Transaction::class, 'transactionable');
+    return $this->morphMany(
+      Transaction::class,
+      'transactionable'
+    )->withoutGlobalScope('institution');
   }
 }

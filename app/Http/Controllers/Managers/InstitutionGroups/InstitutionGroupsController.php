@@ -13,6 +13,7 @@ use App\Models\AcademicSession;
 use App\Models\InstitutionGroup;
 use App\Models\User;
 use App\Support\Media\MediaManager;
+use App\Support\ResultPublications\PublishedResultPeriods;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 use Illuminate\Validation\Rules\Enum;
@@ -31,22 +32,40 @@ class InstitutionGroupsController extends Controller
     "
     )->first();
 
+    $institutionGroups = paginateFromRequest(
+      InstitutionGroup::getQueryForManager($user)
+        ->withCount('institutions')
+        ->with(
+          'partner.partner',
+          'institutions:id,institution_group_id,uuid',
+          'priceLists',
+          'latestResultPublication'
+        )
+        ->orderByRaw(
+          "institution_groups.status IS NOT NULL, FIELD(institution_groups.status, 'active', 'suspended')"
+        )
+        ->latest('id')
+    );
+    $publicationPeriods = app(
+      PublishedResultPeriods::class
+    )->forInstitutionGroups($institutionGroups->getCollection());
+    $institutionGroups
+      ->getCollection()
+      ->each(function (InstitutionGroup $group) use ($publicationPeriods) {
+        $group->institutions->each(function ($institution) use (
+          $publicationPeriods
+        ) {
+          $institution->setAttribute(
+            'publication_periods',
+            $publicationPeriods[$institution->id] ?? []
+          );
+        });
+      });
+
     return Inertia::render(
       'managers/institution-groups/list-institution-groups',
       [
-        'institutionGroups' => paginateFromRequest(
-          InstitutionGroup::getQueryForManager($user)
-            ->withCount('institutions')
-            ->with(
-              'partner.partner',
-              'institutions:id,institution_group_id,uuid'
-            )
-            ->with('latestResultPublication')
-            ->orderByRaw(
-              "institution_groups.status IS NOT NULL, FIELD(institution_groups.status, 'active', 'suspended')"
-            )
-            ->latest('id')
-        ),
+        'institutionGroups' => $institutionGroups,
         'stats' => $stats,
         'academicSessions' => AcademicSession::all()
       ]

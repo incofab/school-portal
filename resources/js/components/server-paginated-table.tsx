@@ -7,6 +7,7 @@ import {
   IconButton,
   Spacer,
   Table,
+  TableCellProps,
   TableRowProps,
   Tbody,
   Td,
@@ -33,6 +34,7 @@ export interface ServerPaginatedTableHeader<T = any> {
   value?: string;
   render?(row: T): JSX.Element | string | null;
   sortKey?: string;
+  cellProps?(row: T): TableCellProps;
 }
 
 function isHeaderSortable(header: ServerPaginatedTableHeader) {
@@ -177,7 +179,7 @@ export default function ServerPaginatedTable<T>({
                     {...(tableRowProps ? tableRowProps(row) : null)}
                   >
                     {headers.map((header, i) => (
-                      <Td key={i}>
+                      <Td key={i} {...(header.cellProps?.(row) ?? {})}>
                         {header.render
                           ? header.render(row)
                           : header.value

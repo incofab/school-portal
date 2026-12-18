@@ -6,6 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Models\Institution;
 use App\Models\InstitutionGroup;
 use App\Models\User;
+use App\Models\AcademicSession;
+use App\Support\ResultPublications\PublishedResultPeriods;
 use Inertia\Inertia;
 
 class ListInstitutionsController extends Controller
@@ -24,17 +26,38 @@ class ListInstitutionsController extends Controller
       COUNT(id) as total
     "
     )->first();
+    $institutions = paginateFromRequest(
+      $query
+        ->withCount('classifications')
+        ->with([
+          'institutionGroup.priceLists',
+          'institutionSettings',
+          'latestResultPublication'
+        ])
+        ->orderByRaw(
+          "institutions.status IS NOT NULL, FIELD(institutions.status, 'active', 'suspended')"
+        )
+        ->latest('institutions.id')
+    );
+    $publicationPeriods = app(PublishedResultPeriods::class)->forInstitutions(
+      $institutions->getCollection()
+    );
+    $institutions
+      ->getCollection()
+      ->each(function (Institution $institution) use ($publicationPeriods) {
+        $institution->setAttribute(
+          'publication_periods',
+          $publicationPeriods[$institution->id] ?? []
+        );
+      });
+
     return Inertia::render('managers/institutions/list-institutions', [
-      'institutions' => paginateFromRequest(
-        $query
-          ->withCount('classifications')
-          ->with('institutionGroup', 'latestResultPublication')
-          ->orderByRaw(
-            "institutions.status IS NOT NULL, FIELD(institutions.status, 'active', 'suspended')"
-          )
-          ->latest('institutions.id')
-      ),
-      'stats' => $stats
+      'institutions' => $institutions,
+      'stats' => $stats,
+      'academicSessions' => AcademicSession::query()
+        ->orderBy('order_index')
+        ->orderBy('id')
+        ->get(['id', 'title', 'order_index', 'is_active', 'current_term'])
     ]);
   }
 
