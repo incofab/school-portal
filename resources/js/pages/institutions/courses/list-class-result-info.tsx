@@ -234,6 +234,13 @@ export default function ListClassResultInfo({ classResultInfo }: Props) {
                   ])}
                   title="Student Results"
                 />
+                <LinkButton
+                  href={instRoute('class-result-info.record-comments', [
+                    row.id,
+                  ])}
+                  title="Result Comments"
+                  variant={'outline'}
+                />
 
                 <Menu>
                   <MenuButton

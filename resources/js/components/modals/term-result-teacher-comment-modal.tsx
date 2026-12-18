@@ -28,8 +28,13 @@ export default function TermResultTeacherCommentModal({
   const titles = ResultUtil.getClassificationGroupTitles(
     termResult.classification
   );
+
   const webForm = useWebForm({
-    comment: ResultUtil.getTeachersComment(termResult, resultCommentTemplate),
+    comment: ResultUtil.getTeachersComment(
+      termResult?.average,
+      resultCommentTemplate,
+      termResult?.teacher_comment
+    ),
   });
 
   const onSubmit = async () => {

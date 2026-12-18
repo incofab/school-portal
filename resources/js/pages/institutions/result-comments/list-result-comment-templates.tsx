@@ -65,6 +65,10 @@ export default function ListResultCommentTemplates({
       render: (row) => startCase(row.type ?? 'All'),
     },
     {
+      label: 'Range',
+      render: (row) => `${row.min} - ${row.max}`,
+    },
+    {
       label: 'Classes',
       render: (row) =>
         row.classifications && row.classifications.length
@@ -82,10 +86,6 @@ export default function ListResultCommentTemplates({
     {
       label: 'Label',
       value: 'grade_label',
-    },
-    {
-      label: 'Range',
-      render: (row) => `${row.min} - ${row.max}`,
     },
     {
       label: 'Comment (Teacher)',

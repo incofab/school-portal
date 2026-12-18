@@ -42,7 +42,7 @@ import useWebForm, { useWeb } from '@/hooks/use-web-form';
 import route from '@/util/route';
 import { preventNativeSubmit, resizeImage } from '@/util/util';
 import { InstitutionUser, User } from '@/types/models';
-import { Gender, SelectOptionType } from '@/types/types';
+import { Gender, InstitutionUserType, SelectOptionType } from '@/types/types';
 import startCase from 'lodash/startCase';
 import DownloadResultRecordingSheetModal from '@/components/modals/download-result-recording-sheet-modal';
 import useModalToggle from '@/hooks/use-modal-toggle';
@@ -68,7 +68,11 @@ const editableFields = [
 export default function Profile({ user, institutionUser }: Props) {
   const [isEditing, setIsEditing] = useState(false);
   const toast = useToast();
-  const isInstitutionStaff = useIsStaff();
+  const isInstitutionStaff = ![
+    InstitutionUserType.Guardian.toString(),
+    InstitutionUserType.Student.toString(),
+    InstitutionUserType.Alumni.toString(),
+  ].includes(institutionUser?.type ?? '');
   const downloadRecordingSheetModalToggle = useModalToggle();
 
   const web = useWeb();

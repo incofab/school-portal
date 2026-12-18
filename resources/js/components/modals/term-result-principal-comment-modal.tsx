@@ -29,7 +29,11 @@ export default function TermResultPrincipalCommentModal({
     termResult.classification
   );
   const webForm = useWebForm({
-    comment: ResultUtil.getPrincipalsComment(termResult, resultCommentTemplate),
+    comment: ResultUtil.getPrincipalsComment(
+      termResult?.average,
+      resultCommentTemplate,
+      termResult?.principal_comment
+    ),
   });
 
   const onSubmit = async () => {

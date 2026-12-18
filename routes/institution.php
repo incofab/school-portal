@@ -345,6 +345,10 @@ Route::get('/class-result-info/result-sheets', [Web\Staff\ClassResultInfoControl
     ->name('class-result-info.fetch-result-sheets');
 Route::get('/class-result-info/{classResultInfo}/record-evaluations', [Web\Staff\ClassResultInfoController::class, 'recordEvaluations'])
     ->name('class-result-info.record-evaluations');
+Route::get('/class-result-info/{classResultInfo}/record-comments', [Web\Staff\ClassResultInfoController::class, 'recordComments'])
+    ->name('class-result-info.record-comments');
+Route::post('/class-result-info/{classResultInfo}/record-comments', [Web\Staff\ClassResultInfoController::class, 'saveComments'])
+    ->name('class-result-info.save-comments');
 Route::post('/class-result-info/{classResultInfo}/send-results', [Web\Staff\ClassResultInfoController::class, 'sendResults'])
     ->name('class-result-info.send-results');
 

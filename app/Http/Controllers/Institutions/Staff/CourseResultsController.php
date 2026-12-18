@@ -42,10 +42,7 @@ class CourseResultsController extends Controller
     $this->allowedRoles([
       \App\Enums\InstitutionUserType::Admin,
       \App\Enums\InstitutionUserType::Teacher
-    ])->only([
-      'edit',
-      'destroy'
-    ]);
+    ])->only(['edit', 'destroy']);
   }
 
   private function validateUser(?CourseTeacher $courseTeacher)
@@ -344,7 +341,7 @@ class CourseResultsController extends Controller
       'student' => fn($q) => $q->withTrashed(),
       'student.classification'
     ]);
-    $classification = $courseResult->student->classification;
+    $classification = $courseResult->classification;
 
     $courseId = $courseResult->course_id;
     $academicSessionId = $courseResult->academic_session_id;

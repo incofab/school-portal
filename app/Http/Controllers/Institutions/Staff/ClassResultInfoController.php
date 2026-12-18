@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Institutions\Staff;
 
 use App\Actions\CourseResult\ClassResultInfoAction;
 use App\Actions\CourseResult\GenerateAiTermResultComments;
+use App\Actions\CourseResult\SaveClassResultComments;
 use App\Actions\GenericExport;
 use App\Actions\Messages\SendTermResultToGuardians;
 use App\Actions\Result\GetViewResultSheetData;
@@ -393,6 +394,59 @@ class ClassResultInfoController extends Controller
         $classResultInfo->for_mid_term
       )
     ]);
+  }
+
+  public function recordComments(
+    Institution $institution,
+    ClassResultInfo $classResultInfo
+  ) {
+    $classResultInfo->loadMissing(
+      'classification.classificationGroup',
+      'academicSession'
+    );
+    $this->ensureClassOwnership($classResultInfo->classification);
+
+    $termResults = TermResult::query()
+      ->where('institution_id', $classResultInfo->institution_id)
+      ->where('classification_id', $classResultInfo->classification_id)
+      ->where('academic_session_id', $classResultInfo->academic_session_id)
+      ->where('term', $classResultInfo->term)
+      ->where('for_mid_term', $classResultInfo->for_mid_term)
+      ->with('student.user')
+      ->orderBy('student_id')
+      ->get();
+
+    return Inertia::render(
+      'institutions/courses/record-class-result-comments',
+      [
+        'classResultInfo' => $classResultInfo,
+        'termResults' => $termResults,
+        'resultCommentTemplate' => ResultCommentTemplate::getTemplate(
+          $classResultInfo->classification_id,
+          $classResultInfo->for_mid_term
+        )
+      ]
+    );
+  }
+
+  public function saveComments(
+    Institution $institution,
+    Request $request,
+    ClassResultInfo $classResultInfo
+  ) {
+    $classResultInfo->loadMissing('classification');
+    $this->ensureClassOwnership($classResultInfo->classification);
+
+    $data = $request->validate([
+      'comments' => ['required', 'array'],
+      'comments.*.term_result_id' => ['required', 'integer'],
+      'comments.*.teacher_comment' => ['nullable', 'string'],
+      'comments.*.principal_comment' => ['nullable', 'string']
+    ]);
+
+    (new SaveClassResultComments())->run($classResultInfo, $data['comments']);
+
+    return $this->ok();
   }
 
   public function sendResults(
