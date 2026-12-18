@@ -20,13 +20,14 @@ class ClassificationController extends Controller
   {
     $this->allowedRoles([InstitutionUserType::Admin])->except([
       'index',
-      'search'
+      'search',
+      'show'
     ]);
 
     $this->allowedRoles([
       InstitutionUserType::Teacher,
       InstitutionUserType::Admin
-    ])->only(['index', 'search']);
+    ])->only(['index', 'search', 'show']);
   }
 
   function index(Request $request, Institution $institution)
@@ -41,6 +42,15 @@ class ClassificationController extends Controller
       ->withCount('students');
     return inertia('institutions/classifications/list-classifications', [
       'classifications' => paginateFromRequest($query)
+    ]);
+  }
+
+  function show(Institution $institution, Classification $classification)
+  {
+    return inertia('institutions/classifications/show-classification', [
+      'classification' => $classification
+        ->load('formTeacher', 'classificationGroup')
+        ->loadCount('students')
     ]);
   }
 

@@ -90,6 +90,8 @@ Route::get('/classifications/multi-create', [Web\Classifications\ClassificationC
     ->name('classifications.multi-create');
 Route::post('/classifications/multi-store', [Web\Classifications\ClassificationController::class, 'multiStore'])
     ->name('classifications.multi-store');
+Route::get('/classifications/{classification}', [Web\Classifications\ClassificationController::class, 'show'])
+    ->name('classifications.show');
 Route::resource('/classifications', Web\Classifications\ClassificationController::class)
     ->except(['show']);
 

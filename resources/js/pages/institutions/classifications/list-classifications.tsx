@@ -138,7 +138,18 @@ export default function ListClassification({ classifications }: Props) {
     {
       label: 'Title',
       value: 'title',
-      render: (row) => <Text whiteSpace={'nowrap'}>{row.title}</Text>,
+      render: (row) => (
+        <Text
+          as={InertiaLink}
+          href={instRoute('classifications.show', [row.id])}
+          whiteSpace="nowrap"
+          color="brand.600"
+          fontWeight="medium"
+          _hover={{ textDecoration: 'underline' }}
+        >
+          {row.title}
+        </Text>
+      ),
     },
     {
       label: 'Class Size',
