@@ -67,6 +67,7 @@ export default function RecordClassStudentsEvaluations({
   const isAdmin = useIsAdmin();
   const canWorkOnClass =
     isAdmin || classification.form_teacher_id === currentUser.id;
+  const commentTitles = ResultUtil.getClassificationGroupTitles(classification);
   const lastIndex = Math.max(termResults.length - 1, 0);
   const selectedIndex = Math.min(index, lastIndex);
   const termResult = termResults[selectedIndex]
@@ -181,7 +182,7 @@ export default function RecordClassStudentsEvaluations({
                 <VStack divider={<Divider />} spacing={4} align={'stretch'}>
                   <>
                     <Text fontWeight={'semibold'} size={'sm'}>
-                      Teacher's Comment
+                      {commentTitles.headOfClassPossessive} Comment
                     </Text>
                     <HStack align={'stretch'}>
                       <Text>{teacherComment}</Text>
@@ -191,7 +192,7 @@ export default function RecordClassStudentsEvaluations({
                         when={canWorkOnClass}
                       >
                         <IconButton
-                          aria-label="edit teacher's comment"
+                          aria-label={`edit ${commentTitles.headOfClassPossessive} comment`}
                           icon={<Icon as={PencilIcon} />}
                           variant={'outline'}
                           onClick={() =>
@@ -203,7 +204,7 @@ export default function RecordClassStudentsEvaluations({
                   </>
                   <>
                     <Text fontWeight={'semibold'} size={'sm'}>
-                      Principal/Head Teacher's Comment
+                      {commentTitles.headOfSchoolPossessive} Comment
                     </Text>
                     <HStack align={'stretch'}>
                       <Text>{principalComment}</Text>
@@ -213,7 +214,7 @@ export default function RecordClassStudentsEvaluations({
                         when={canWorkOnClass}
                       >
                         <IconButton
-                          aria-label="edit Administrator's comment"
+                          aria-label={`edit ${commentTitles.headOfSchoolPossessive} comment`}
                           icon={<Icon as={PencilIcon} />}
                           variant={'outline'}
                           onClick={() =>

@@ -122,6 +122,9 @@ export default function RecordClassResultComments({
   };
 
   const info = classResultInfo;
+  const commentTitles = ResultUtil.getClassificationGroupTitles(
+    info.classification
+  );
   const highestAverage = Math.max(
     ...termResults.map((result) => Number(result.average ?? 0)),
     0
@@ -220,9 +223,13 @@ export default function RecordClassResultComments({
 
                     <SimpleGrid columns={{ base: 1, lg: 2 }} spacing={4}>
                       <FormControl>
-                        <FormLabel>Principal&apos;s Comment</FormLabel>
+                        <FormLabel>
+                          {commentTitles.headOfSchoolPossessive} Comment
+                        </FormLabel>
                         <Textarea
-                          aria-label={`Principal's Comment for ${
+                          aria-label={`${
+                            commentTitles.headOfSchoolPossessive
+                          } Comment for ${
                             result.student?.user?.full_name ?? 'student'
                           }`}
                           value={drafts[result.id]?.principal_comment ?? ''}
@@ -238,9 +245,13 @@ export default function RecordClassResultComments({
                         />
                       </FormControl>
                       <FormControl>
-                        <FormLabel>Head Teacher&apos;s Comment</FormLabel>
+                        <FormLabel>
+                          {commentTitles.headOfClassPossessive} Comment
+                        </FormLabel>
                         <Textarea
-                          aria-label={`Head Teacher's Comment for ${
+                          aria-label={`${
+                            commentTitles.headOfClassPossessive
+                          } Comment for ${
                             result.student?.user?.full_name ?? 'student'
                           }`}
                           value={drafts[result.id]?.teacher_comment ?? ''}

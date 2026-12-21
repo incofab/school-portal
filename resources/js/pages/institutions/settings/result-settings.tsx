@@ -7,7 +7,6 @@ import {
   Grid,
   GridItem,
   HStack,
-  Text,
 } from '@chakra-ui/react';
 import useWebForm from '@/hooks/use-web-form';
 import { Inertia } from '@inertiajs/inertia';
@@ -127,7 +126,9 @@ export default function ResultSettings({
             </Box>
             <LinkButton
               title="Preview template"
-              href={instRoute('result-sheets.dummy')}
+              href={instRoute('result-sheets.dummy', {
+                template: values[ResultSettingType.Template],
+              })}
               variant="outline"
               whiteSpace="nowrap"
             />

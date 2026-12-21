@@ -71,6 +71,7 @@ export default function StudentTermResultDetail({
   const isAdmin = useIsAdmin();
   const canWorkOnClass =
     isAdmin || classification.form_teacher_id === currentUser.id;
+  const commentTitles = ResultUtil.getClassificationGroupTitles(classification);
 
   const relevantAssessments = ResultUtil.getRelevantAssessments(
     assessments,
@@ -172,7 +173,7 @@ export default function StudentTermResultDetail({
           <VStack divider={<Divider />} spacing={2} align={'stretch'}>
             <>
               <Text fontWeight={'semibold'} size={'sm'}>
-                Teacher's Comment
+                {commentTitles.headOfClassPossessive} Comment
               </Text>
               <HStack align={'stretch'}>
                 <Text>{teacherComment}</Text>
@@ -182,7 +183,7 @@ export default function StudentTermResultDetail({
                   when={canWorkOnClass}
                 >
                   <IconButton
-                    aria-label="edit teacher's comment"
+                    aria-label={`edit ${commentTitles.headOfClassPossessive} comment`}
                     icon={<Icon as={PencilIcon} />}
                     variant={'outline'}
                     onClick={teacherCommentModalToggle.open}
@@ -192,7 +193,7 @@ export default function StudentTermResultDetail({
             </>
             <>
               <Text fontWeight={'semibold'} size={'sm'}>
-                Principal/Head Teacher's Comment
+                {commentTitles.headOfSchoolPossessive} Comment
               </Text>
               <HStack align={'stretch'}>
                 <Text>{principalComment}</Text>
@@ -202,7 +203,7 @@ export default function StudentTermResultDetail({
                   when={canWorkOnClass && isAdmin}
                 >
                   <IconButton
-                    aria-label="edit Administrator's comment"
+                    aria-label={`edit ${commentTitles.headOfSchoolPossessive} comment`}
                     icon={<Icon as={PencilIcon} />}
                     variant={'outline'}
                     onClick={principalCommentModalToggle.open}
