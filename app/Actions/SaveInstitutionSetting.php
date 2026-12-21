@@ -8,6 +8,7 @@ use App\Enums\Media\MediaVisibility;
 use App\Enums\NotificationChannelsType;
 use App\Enums\ResultExamMode;
 use App\Enums\ResultSettingType;
+use App\Enums\ResultSheetType;
 use App\Enums\S3Folder;
 use App\Enums\UserFullNameFormat;
 use App\Models\Institution;
@@ -15,6 +16,7 @@ use App\Models\InstitutionSetting;
 use App\Support\Audit\FinancialActivityLogger;
 use App\Support\Media\MediaManager;
 use Illuminate\Support\Arr;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Enum;
 
 class SaveInstitutionSetting
@@ -141,6 +143,13 @@ class SaveInstitutionSetting
         'value.' . ResultSettingType::ExamMode->value => [
           'nullable',
           new Enum(ResultExamMode::class)
+        ],
+        'value.' . ResultSettingType::Template->value => [
+          'nullable',
+          Rule::exists('result_sheet_templates', 'slug')->where(
+            'result_type',
+            ResultSheetType::FullTerm->value
+          )
         ],
         'value.' . ResultSettingType::UseSessionResultAsThirdTerm->value => [
           'nullable',

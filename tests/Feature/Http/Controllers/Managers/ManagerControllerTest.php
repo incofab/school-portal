@@ -123,7 +123,7 @@ it('shows partner account analytics on the partner dashboard', function () {
         ->where('partnerAnalytics.partnerUsersCount', 2)
         ->where('partnerAnalytics.bankAccountsCount', 2)
         ->where('partnerAnalytics.pendingWithdrawalsCount', 1)
-        ->where('commissionBalance', 12500);
+        ->where('dashboardMetrics.commissionPayoutBalance', 12500);
     });
 });
 

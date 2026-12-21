@@ -11,13 +11,22 @@ interface Props {
   classSessionResults: ClassSessionResult[];
   classification: Classification;
   resultCommentTemplate: ResultCommentTemplate[];
+  resultTemplate: string;
 }
 
 export default function ClassSessionResults({
   classSessionResults,
   classification,
   resultCommentTemplate,
+  resultTemplate,
 }: Props) {
+  const templates = {
+    'template-9': SessionResultTemplate1,
+  };
+  const Template =
+    templates[resultTemplate as keyof typeof templates] ??
+    SessionResultTemplate1;
+
   return (
     <Div>
       <Div>
@@ -26,7 +35,7 @@ export default function ClassSessionResults({
         </Div>
       </Div>
       {classSessionResults.map((sessionResultProps) => (
-        <SessionResultTemplate1
+        <Template
           key={sessionResultProps.sessionResult.id}
           sessionResult={sessionResultProps.sessionResult}
           termResultDetails={sessionResultProps.termResultDetails}

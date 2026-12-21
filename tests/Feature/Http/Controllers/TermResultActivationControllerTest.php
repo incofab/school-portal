@@ -28,6 +28,12 @@ beforeEach(function () {
   $this->pinUsageSetting = InstitutionSetting::factory()
     ->pinUsageSingle($this->institution)
     ->create();
+  $this->currentAcademicSessionSetting = InstitutionSetting::factory()
+    ->academicSession($this->institution, $this->academicSession)
+    ->create();
+  $this->currentTermSetting = InstitutionSetting::factory()
+    ->term($this->institution, TermType::First->value)
+    ->create();
 });
 
 it('should handle invalid pin', function () {
@@ -186,6 +192,9 @@ it('uses same pin to activate other results in the same session', function () {
     ->for($this->resultPublication)
     ->forStudent($this->student)
     ->create(['term' => TermType::Second->value]);
+  $this->currentTermSetting->update([
+    'value' => TermType::Second->value
+  ]);
 
   postJson(route('activate-term-result.store'), [
     'student_code' => $this->student->code,
@@ -200,6 +209,12 @@ it('uses same pin to activate other results in the same session', function () {
   expect($termResult2->fresh())->is_activated->toBe(true);
 
   $academicSession2 = AcademicSession::factory()->create();
+  $this->currentAcademicSessionSetting->update([
+    'value' => $academicSession2->id
+  ]);
+  $this->currentTermSetting->update([
+    'value' => TermType::First->value
+  ]);
   $academicSession2TermResult = TermResult::factory()
     ->withInstitution($this->institution)
     ->for($academicSession2)
@@ -230,6 +245,12 @@ it(
     $this->termResult->fill(['is_activated' => false])->save();
     $institution2 = Institution::factory()
       ->for($this->institution->institutionGroup)
+      ->create();
+    InstitutionSetting::factory()
+      ->academicSession($institution2, $this->academicSession)
+      ->create();
+    InstitutionSetting::factory()
+      ->term($institution2, TermType::First->value)
       ->create();
     $pin = Pin::factory()
       ->withInstitution($institution2)

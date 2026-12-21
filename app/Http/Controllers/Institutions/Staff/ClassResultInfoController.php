@@ -8,6 +8,7 @@ use App\Actions\CourseResult\SaveClassResultComments;
 use App\Actions\GenericExport;
 use App\Actions\Messages\SendTermResultToGuardians;
 use App\Actions\Result\GetViewResultSheetData;
+use App\Enums\ResultSheetType;
 use App\Enums\TermType;
 use App\Enums\InstitutionUserType;
 use App\Http\Controllers\Controller;
@@ -16,6 +17,7 @@ use App\Models\ClassificationGroup;
 use App\Models\ClassResultInfo;
 use App\Models\Institution;
 use App\Models\ResultCommentTemplate;
+use App\Models\ResultSheetTemplate;
 use App\Models\TermResult;
 use App\Rules\ValidateExistsRule;
 use App\Support\Audit\AcademicIntegrityActivityLogger;
@@ -352,6 +354,21 @@ class ClassResultInfoController extends Controller
     }
 
     $setting = SettingsHandler::makeFromRoute();
+    $term = $classResultInfo->term->value;
+    $divisionTemplateSlug = $classResultInfo->classification
+      ->classDivisions()
+      ->whereHas('resultSheetTemplate', function ($query) use ($term) {
+        $query
+          ->forResultType(ResultSheetType::FullTerm)
+          ->availableForTerm($term);
+      })
+      ->value('result_template');
+    $templateSlug = $divisionTemplateSlug ?? $setting->getResultTemplate($term);
+    $resultTemplate = ResultSheetTemplate::query()
+      ->forResultType(ResultSheetType::FullTerm)
+      ->availableForTerm($term)
+      ->where('slug', $templateSlug)
+      ->firstOrFail();
 
     return inertia('institutions/result-sheets/class-result-sheets', [
       'classification' => $classResultInfo->classification,
@@ -359,7 +376,7 @@ class ClassResultInfoController extends Controller
       'term' => $classResultInfo->term,
       'forMidTerm' => $classResultInfo->for_mid_term,
       'results' => $arr,
-      'resultTemplete' => $setting->getResultTemplate()
+      'resultTemplate' => $resultTemplate->slug
     ]);
   }
 

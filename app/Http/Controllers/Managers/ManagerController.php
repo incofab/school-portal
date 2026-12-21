@@ -46,7 +46,11 @@ class ManagerController extends Controller
           ->count(),
         'partnerUsersCount' => $partnerUserIds->count(),
         'bankAccountsCount' => $partner->bankAccounts()->count(),
-        'totalWithdrawalsCount' => $partner->withdrawals()->count()
+        'totalWithdrawalsCount' => $partner->withdrawals()->count(),
+        'pendingWithdrawalsCount' => $partner
+          ->withdrawals()
+          ->where('status', WithdrawalStatus::Pending->value)
+          ->count()
       ]
       : null;
 

@@ -15,9 +15,14 @@ use App\Models\SessionResult;
 use App\Models\Student;
 use App\Models\TermResult;
 use App\Models\InstitutionSetting;
+use Database\Seeders\ResultSheetTemplateSeeder;
 use Inertia\Testing\AssertableInertia as Assert;
 
 use function Pest\Laravel\actingAs;
+
+beforeEach(function () {
+  $this->seed(ResultSheetTemplateSeeder::class);
+});
 
 it('exposes cumulative subject averages on result sheet data', function () {
   $institution = Institution::factory()->create();

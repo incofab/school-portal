@@ -11,9 +11,9 @@ import GenericModal from '@/components/generic-modal';
 import useMyToast from '@/hooks/use-my-toast';
 import useInstitutionRoute from '@/hooks/use-institution-route';
 import InputForm from '../forms/input-form';
-import { ClassDivision } from '@/types/models';
-import EnumSelect from '../dropdown-select/enum-select';
-import { Nullable, ResultTemplate, SelectOptionType } from '@/types/types';
+import { ClassDivision, ResultSheetTemplate } from '@/types/models';
+import DataSelect from '../dropdown-select/data-select';
+import { Nullable, SelectOptionType } from '@/types/types';
 import ClassificationSelect from '../selectors/classification-select';
 import { MultiValue } from 'react-select';
 
@@ -22,6 +22,7 @@ interface Props {
   onClose(): void;
   onSuccess(): void;
   classDivision?: ClassDivision;
+  resultSheetTemplates: ResultSheetTemplate[];
 }
 
 export default function CreateEditClassDivisionModal({
@@ -29,18 +30,24 @@ export default function CreateEditClassDivisionModal({
   onSuccess,
   onClose,
   classDivision,
+  resultSheetTemplates,
 }: Props) {
   const { handleResponseToast } = useMyToast();
   const { instRoute } = useInstitutionRoute();
+  const configuredTemplate = resultSheetTemplates.some(
+    (template) => template.slug === classDivision?.result_template
+  )
+    ? classDivision?.result_template
+    : null;
   const webForm = useWebForm({
     title: classDivision?.title ?? '',
-    result_template: classDivision?.result_template ?? null,
+    result_template: configuredTemplate,
     classification_ids: null as Nullable<MultiValue<SelectOptionType<number>>>,
   });
 
   const onSubmit = async () => {
     const res = await webForm.submit((data, web) => {
-      var formattedData = {
+      const formattedData = {
         ...data,
         classification_ids: data.classification_ids?.map((c) => c.value),
       };
@@ -87,9 +94,13 @@ export default function CreateEditClassDivisionModal({
 
           <FormControl>
             <FormLabel mb={0}>Result Template [Optional]</FormLabel>
-            <EnumSelect
-              enumData={ResultTemplate}
-              selectValue={webForm.data['result_template']}
+            <DataSelect
+              data={{
+                main: resultSheetTemplates,
+                label: 'name',
+                value: 'slug',
+              }}
+              selectValue={webForm.data.result_template}
               onChange={(e: any) =>
                 webForm.setValue('result_template', e.value)
               }

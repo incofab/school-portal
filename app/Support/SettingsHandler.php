@@ -8,11 +8,12 @@ use App\Enums\InstitutionSettingType;
 use App\Enums\NotificationChannelsType;
 use App\Enums\ResultExamMode;
 use App\Enums\ResultSettingType;
-use App\Enums\ResultTemplateType;
+use App\Enums\ResultSheetType;
 use App\Enums\TermType;
 use App\Models\AcademicSession;
 use App\Models\Institution;
 use App\Models\InstitutionSetting;
+use App\Models\ResultSheetTemplate;
 use App\Models\TermDetail;
 
 class SettingsHandler
@@ -133,15 +134,26 @@ class SettingsHandler
         : $default);
   }
 
-  public function getResultTemplate($default = null)
+  public function getResultTemplate(TermType|string|null $term = null): string
   {
-    if (!$default) {
-      $default = ResultTemplateType::Template1->value;
-    }
     $resultSetting = $this->getValue(InstitutionSettingType::Result->value);
+    $query = ResultSheetTemplate::query()
+      ->forResultType(ResultSheetType::FullTerm)
+      ->availableForTerm($term);
+    $configuredSlug = $resultSetting['template'] ?? null;
 
-    return $resultSetting['template'] ?? $default;
-    // return $this->getValue(InstitutionSettingType::Result->value) ?? $default;
+    return $query
+      ->when(
+        $configuredSlug,
+        fn($query) => $query->where('slug', $configuredSlug)
+      )
+      ->value('slug') ??
+      (ResultSheetTemplate::query()
+        ->forResultType(ResultSheetType::FullTerm)
+        ->availableForTerm($term)
+        ->orderBy('id')
+        ->value('slug') ??
+        '');
   }
 
   public function getResultExamMode(): string
@@ -226,14 +238,17 @@ class SettingsHandler
 
     return TermDetail::query()
       ->with('academicSession')
-      ->firstOrCreate([
-        'institution_id' => currentInstitution()->id,
-        'academic_session_id' => $academicSessionId,
-        'term' => $term,
-        'for_mid_term' => $this->isOnMidTerm()
-      ], [
-        'inactive_weekdays' => [5, 6]
-      ]);
+      ->firstOrCreate(
+        [
+          'institution_id' => currentInstitution()->id,
+          'academic_session_id' => $academicSessionId,
+          'term' => $term,
+          'for_mid_term' => $this->isOnMidTerm()
+        ],
+        [
+          'inactive_weekdays' => [5, 6]
+        ]
+      );
   }
 
   public function getPinUsageCount()

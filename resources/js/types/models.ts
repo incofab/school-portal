@@ -9,7 +9,7 @@ import {
   InstitutionUserStatus,
   InstitutionUserType,
   PartnerUserRole,
-  ResultTemplate,
+  ResultSheetType,
   TermType,
   TransactionType,
   WalletType,
@@ -560,9 +560,16 @@ export interface ClassificationGroup extends InstitutionRow {
   show_class_group_position: boolean;
 }
 
+export interface ResultSheetTemplate extends Row {
+  name: string;
+  slug: string;
+  term: TermType | null;
+  result_type: ResultSheetType;
+}
+
 export interface ClassDivision extends InstitutionRow {
   title: string;
-  result_template?: ResultTemplate;
+  result_template?: string | null;
   classifications?: Classification[];
 }
 

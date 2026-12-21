@@ -5,9 +5,11 @@ namespace App\Http\Controllers\Institutions;
 use App\Actions\SaveInstitutionSetting;
 use App\Actions\SaveMultipleInstitutionSettings;
 use App\Enums\InstitutionUserType;
+use App\Enums\ResultSheetType;
 use App\Http\Controllers\Controller;
 use App\Models\Institution;
 use App\Models\InstitutionSetting;
+use App\Models\ResultSheetTemplate;
 use App\Support\SettingsHandler;
 use Illuminate\Http\Request;
 
@@ -42,8 +44,15 @@ class InstitutionSettingController extends Controller
 
   public function create(Institution $institution)
   {
+    $settingsHandler = SettingsHandler::makeFromRoute();
+
     return inertia('institutions/settings/create-edit-institution-settings', [
-      'settings' => SettingsHandler::makeFromRoute()->all()
+      'settings' => $settingsHandler->all(),
+      'resultSheetTemplates' => ResultSheetTemplate::query()
+        ->forResultType(ResultSheetType::FullTerm)
+        ->availableForTerm($settingsHandler->getCurrentTerm())
+        ->orderBy('id')
+        ->get()
     ]);
   }
 

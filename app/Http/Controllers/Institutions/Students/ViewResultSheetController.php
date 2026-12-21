@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Institutions\Students;
 use App\Actions\Result\GetViewSessionResultSheetData;
 use App\Actions\Result\GetViewResultSheetData;
 use App\Enums\TermType;
+use App\Enums\ResultSheetType;
 use App\Http\Controllers\Controller;
 use App\Models\AcademicSession;
 use App\Models\Classification;
@@ -12,6 +13,7 @@ use App\Models\Institution;
 use App\Models\SessionResult;
 use App\Models\Student;
 use App\Models\TermResult;
+use App\Models\ResultSheetTemplate;
 use App\Support\SettingsHandler;
 use Illuminate\Http\Request;
 use URL;
@@ -146,18 +148,33 @@ class ViewResultSheetController extends Controller
   {
     $classification = $viewData['classification'];
     $setting = SettingsHandler::makeFromRoute();
-    $template =
-      $classification->classDivisions()->first()?->result_template ??
-      $setting->getResultTemplate();
-    return inertia("institutions/result-sheets/{$template}", $viewData);
+    $term = $viewData['term'] ?? null;
+    $divisionTemplateSlug = $classification
+      ->classDivisions()
+      ->whereHas('resultSheetTemplate', function ($query) use ($term) {
+        $query
+          ->forResultType(ResultSheetType::FullTerm)
+          ->availableForTerm($term);
+      })
+      ->value('result_template');
+    $templateSlug = $divisionTemplateSlug ?? $setting->getResultTemplate($term);
+    $template = ResultSheetTemplate::query()
+      ->forResultType(ResultSheetType::FullTerm)
+      ->availableForTerm($term)
+      ->where('slug', $templateSlug)
+      ->firstOrFail();
+
+    return inertia($template->inertiaComponent(), $viewData);
   }
 
   private function displaySessionResult(array $viewData)
   {
-    return inertia(
-      'institutions/session-result-sheets/session-result-template-1',
-      $viewData
-    );
+    $template = ResultSheetTemplate::query()
+      ->forResultType(ResultSheetType::Session)
+      ->orderBy('id')
+      ->firstOrFail();
+
+    return inertia($template->inertiaComponent(), $viewData);
   }
 
   private function shouldUseSessionResult(
@@ -216,10 +233,7 @@ class ViewResultSheetController extends Controller
           ->where('for_mid_term', false)
           ->whereIn(
             'term',
-            array_map(
-              fn(TermType $term) => $term->value,
-              TermType::cases()
-            )
+            array_map(fn(TermType $term) => $term->value, TermType::cases())
           )
           ->where('is_activated', true)
           ->select('term')

@@ -274,16 +274,10 @@ export enum ResultExamMode {
   Both = 'both',
 }
 
-export enum ResultTemplate {
-  Template1 = 'template-1',
-  Template2 = 'template-2',
-  Template3 = 'template-3',
-  Template4 = 'template-4',
-  Template5 = 'template-5',
-  Template6 = 'template-6',
-  Template7 = 'template-7',
-  Template8 = 'template-8',
-  Template9 = 'template-9',
+export enum ResultSheetType {
+  Session = 'session',
+  MidTerm = 'mid-term',
+  FullTerm = 'full-term',
 }
 
 export enum Religion {

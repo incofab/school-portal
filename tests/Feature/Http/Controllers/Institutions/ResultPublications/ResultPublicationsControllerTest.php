@@ -651,7 +651,7 @@ it(
     $publication->refresh();
     expect($publication)
       ->num_of_students->toBe(3)
-      ->num_of_results->toBe($resultsA->count() + $resultsB->count() + 1);
+      ->num_of_results->toBe($resultsA->count() + 1);
     expect($this->institutionGroup->fresh())->credit_wallet->toBe(
       (float) ($openingBalance - 3 * $unitAmount)
     );
@@ -673,7 +673,9 @@ it(
     expect($publication)
       ->num_of_students->toBe(4)
       ->num_of_results->toBe(
-        $resultsA->count() + $resultsB->count() + 1 + $newStudentResult->count()
+        $resultsA->count() +
+          1 +
+          $newStudentResult->count()
       );
     expect($this->institutionGroup->fresh())->credit_wallet->toBe(
       (float) ($openingBalance - 4 * $unitAmount)

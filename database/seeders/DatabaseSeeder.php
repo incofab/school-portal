@@ -18,7 +18,8 @@ class DatabaseSeeder extends Seeder
       PermissionInventorySeeder::class,
       UserSeeder::class,
       AcademicSessionSeeder::class,
-      CertificateTemplateSeeder::class
+      CertificateTemplateSeeder::class,
+      ResultSheetTemplateSeeder::class
       // FaqSeeder::class
       //  CourseSeeder::class,
       //  TopicSeeder::class,

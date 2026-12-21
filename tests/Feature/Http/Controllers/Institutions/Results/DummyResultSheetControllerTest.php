@@ -2,13 +2,18 @@
 
 use App\Enums\InstitutionSettingType;
 use App\Enums\ResultSettingType;
-use App\Enums\ResultTemplateType;
 use App\Models\Course;
 use App\Models\Institution;
 use App\Models\InstitutionSetting;
+use App\Models\ResultSheetTemplate;
+use Database\Seeders\ResultSheetTemplateSeeder;
 use Inertia\Testing\AssertableInertia as Assert;
 
 use function Pest\Laravel\actingAs;
+
+beforeEach(function () {
+  $this->seed(ResultSheetTemplateSeeder::class);
+});
 
 it('renders the dummy result sheet template supplied by the URL', function () {
   $institution = Institution::factory()->create();
@@ -20,7 +25,7 @@ it('renders the dummy result sheet template supplied by the URL', function () {
     'institution_id' => $institution->id,
     'key' => InstitutionSettingType::Result->value,
     'value' => json_encode([
-      ResultSettingType::Template->value => ResultTemplateType::Template1->value
+      ResultSettingType::Template->value => 'template-1'
     ]),
     'type' => 'array'
   ]);
@@ -33,7 +38,7 @@ it('renders the dummy result sheet template supplied by the URL', function () {
     ->get(
       route('institutions.result-sheets.dummy', [
         'institution' => $institution,
-        'template' => ResultTemplateType::Template6->value
+        'template' => 'template-6'
       ])
     )
     ->assertOk()
@@ -56,7 +61,7 @@ it(
       ->get(
         route('institutions.result-sheets.dummy', [
           'institution' => $institution,
-          'template' => ResultTemplateType::Template1->value
+          'template' => 'template-1'
         ])
       )
       ->assertOk()
@@ -70,36 +75,38 @@ it(
 );
 
 it(
-  'renders template 9 dummy result sheets with annual subject totals',
+  'seeds template 9 as a session result template and rejects it for term preview',
   function () {
+    expect(
+      ResultSheetTemplate::query()
+        ->where('slug', 'template-9')
+        ->value('result_type')
+    )->toBe('session');
+
     $institution = Institution::factory()->create();
-    InstitutionSetting::query()
-      ->where('institution_id', $institution->id)
-      ->where('key', InstitutionSettingType::Result->value)
-      ->delete();
-    InstitutionSetting::factory()->create([
-      'institution_id' => $institution->id,
-      'key' => InstitutionSettingType::Result->value,
-      'value' => json_encode([
-        ResultSettingType::Template->value =>
-          ResultTemplateType::Template9->value
-      ]),
-      'type' => 'array'
-    ]);
 
     actingAs($institution->createdBy)
+      ->from('/')
       ->get(
         route('institutions.result-sheets.dummy', [
           'institution' => $institution,
-          'template' => ResultTemplateType::Template9->value
+          'template' => 'template-9'
         ])
       )
-      ->assertOk()
-      ->assertInertia(
-        fn(Assert $page) => $page
-          ->component('institutions/result-sheets/template-9')
-          ->has('courseResults', 10)
-          ->has('subjectTermTotals', 10)
-      );
+      ->assertRedirect('/')
+      ->assertSessionHasErrors('template');
   }
 );
+
+it('seeds the result sheet template catalog idempotently', function () {
+  $this->seed(ResultSheetTemplateSeeder::class);
+
+  expect(ResultSheetTemplate::query()->count())
+    ->toBe(9)
+    ->and(
+      ResultSheetTemplate::query()
+        ->where('slug', 'template-9')
+        ->value('result_type')
+    )
+    ->toBe('session');
+});

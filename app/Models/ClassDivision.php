@@ -2,14 +2,14 @@
 
 namespace App\Models;
 
-use App\Enums\ResultTemplateType;
+use App\Enums\ResultSheetType;
 use App\Rules\ValidateExistsRule;
 use App\Rules\ValidateUniqueRule;
 use App\Traits\InstitutionScope;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 
 use Illuminate\Database\Eloquent\SoftDeletes;
-use Illuminate\Validation\Rules\Enum;
+use Illuminate\Validation\Rule;
 
 class ClassDivision extends BaseModel
 {
@@ -32,7 +32,13 @@ class ClassDivision extends BaseModel
           fn($q) => $q->ignore($classDivision->id, 'id')
         )
       ],
-      'result_template' => ['nullable', new Enum(ResultTemplateType::class)],
+      'result_template' => [
+        'nullable',
+        Rule::exists('result_sheet_templates', 'slug')->where(
+          'result_type',
+          ResultSheetType::FullTerm->value
+        )
+      ],
       'classification_ids' => ['sometimes', 'array'],
       'classification_ids.*' => [
         'integer',
@@ -53,6 +59,15 @@ class ClassDivision extends BaseModel
       'mappable',
       'class_division_mappings'
     )->orderedByOrder();
+  }
+
+  function resultSheetTemplate()
+  {
+    return $this->belongsTo(
+      ResultSheetTemplate::class,
+      'result_template',
+      'slug'
+    );
   }
   function assessments()
   {

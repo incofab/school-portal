@@ -14,12 +14,13 @@ import { BrandButton, LinkButton } from '@/components/buttons';
 import useMyToast from '@/hooks/use-my-toast';
 import useInstitutionRoute from '@/hooks/use-institution-route';
 import EnumSelect from '@/components/dropdown-select/enum-select';
+import DataSelect from '@/components/dropdown-select/data-select';
+import { ResultSheetTemplate } from '@/types/models';
 import {
   InstitutionSettingType,
   PositionDisplayType,
   ResultExamMode,
   ResultSettingType,
-  ResultTemplate,
 } from '@/types/types';
 import useSharedProps from '@/hooks/use-shared-props';
 import {
@@ -32,14 +33,22 @@ export interface ResultSettingsData {
 }
 
 export function getResultSettingsData(
-  resultSetting?: ResultSettingsData
+  resultSetting?: ResultSettingsData,
+  defaultTemplateSlug = '',
+  availableTemplateSlugs: string[] = []
 ): ResultSettingsData {
+  const savedTemplate = resultSetting?.[ResultSettingType.Template];
+  const selectedTemplate =
+    typeof savedTemplate === 'string' &&
+    availableTemplateSlugs.includes(savedTemplate)
+      ? savedTemplate
+      : defaultTemplateSlug;
+
   return {
     [ResultSettingType.PositionDisplayType]:
       resultSetting?.[ResultSettingType.PositionDisplayType] ??
       PositionDisplayType.Position,
-    [ResultSettingType.Template]:
-      resultSetting?.[ResultSettingType.Template] ?? ResultTemplate.Template1,
+    [ResultSettingType.Template]: selectedTemplate,
     [ResultSettingType.ExamMode]:
       resultSetting?.[ResultSettingType.ExamMode] ?? ResultExamMode.Both,
     [ResultSettingType.UseSessionResultAsThirdTerm]: Boolean(
@@ -51,6 +60,7 @@ export function getResultSettingsData(
 interface Props {
   embedded?: boolean;
   data?: ResultSettingsData;
+  resultSheetTemplates: ResultSheetTemplate[];
   onChange?: (key: ResultSettingType, value: string | boolean) => void;
   showActions?: boolean;
 }
@@ -58,13 +68,20 @@ interface Props {
 export default function ResultSettings({
   embedded = false,
   data,
+  resultSheetTemplates,
   onChange,
   showActions = true,
 }: Props) {
   const { handleResponseToast } = useMyToast();
   const { instRoute } = useInstitutionRoute();
   const { resultSetting } = useSharedProps();
-  const webForm = useWebForm(getResultSettingsData(resultSetting));
+  const webForm = useWebForm(
+    getResultSettingsData(
+      resultSetting,
+      resultSheetTemplates[0]?.slug,
+      resultSheetTemplates.map((template) => template.slug)
+    )
+  );
   const values = data ?? webForm.data;
 
   const setValue = (key: ResultSettingType, value: string | boolean) => {
@@ -116,9 +133,13 @@ export default function ResultSettings({
           <FormLabel>Template</FormLabel>
           <HStack align="stretch" spacing={2}>
             <Box flex={1} minW={0}>
-              <EnumSelect
-                enumData={ResultTemplate}
-                selectValue={values[ResultSettingType.Template]}
+              <DataSelect
+                data={{
+                  main: resultSheetTemplates,
+                  label: 'name',
+                  value: 'slug',
+                }}
+                selectValue={String(values[ResultSettingType.Template])}
                 onChange={(e: any) =>
                   setValue(ResultSettingType.Template, e.value)
                 }

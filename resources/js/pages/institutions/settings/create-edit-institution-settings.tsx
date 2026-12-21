@@ -16,7 +16,7 @@ import {
 import DashboardLayout from '@/layout/dashboard-layout';
 import useWebForm from '@/hooks/use-web-form';
 import { Inertia } from '@inertiajs/inertia';
-import { InstitutionSetting } from '@/types/models';
+import { InstitutionSetting, ResultSheetTemplate } from '@/types/models';
 import Slab, { SlabBody, SlabHeading } from '@/components/slab';
 import CenteredBox from '@/components/centered-box';
 import { BrandButton } from '@/components/buttons';
@@ -52,6 +52,7 @@ import {
 
 interface Props {
   settings: { [key: string]: InstitutionSetting };
+  resultSheetTemplates: ResultSheetTemplate[];
 }
 
 interface SettingUpdate {
@@ -102,14 +103,21 @@ const preferredMessageOptions: SelectOptionType<string>[] = [
   { label: 'WhatsApp', value: NotificationChannelsType.Whatsapp },
 ];
 
-export default function CreateOrUpdateInstitutionSettings({ settings }: Props) {
+export default function CreateOrUpdateInstitutionSettings({
+  settings,
+  resultSheetTemplates,
+}: Props) {
   const { handleResponseToast } = useMyToast();
   const { instRoute } = useInstitutionRoute();
   const [activeGroup, setActiveGroup] = useState('');
   const { currentTerm, currentAcademicSessionId, currentUser, resultSetting } =
     useSharedProps();
   const [resultSettings, setResultSettings] = useState<ResultSettingsData>(() =>
-    getResultSettingsData(resultSetting)
+    getResultSettingsData(
+      resultSetting,
+      resultSheetTemplates[0]?.slug,
+      resultSheetTemplates.map((template) => template.slug)
+    )
   );
 
   const webForm = useWebForm({
@@ -413,6 +421,7 @@ export default function CreateOrUpdateInstitutionSettings({ settings }: Props) {
 
                 <ResultSettings
                   embedded
+                  resultSheetTemplates={resultSheetTemplates}
                   data={resultSettings}
                   onChange={(key, value) =>
                     setResultSettings((current) => ({
@@ -611,7 +620,7 @@ function formatFullNamePreview(
   return parts.filter(Boolean).join(' ');
 }
 
-function UpdateStamp({ settings }: Props) {
+function UpdateStamp({ settings }: Pick<Props, 'settings'>) {
   const { instRoute } = useInstitutionRoute();
   const { handleResponseToast } = useMyToast();
   const webForm = useWebForm({

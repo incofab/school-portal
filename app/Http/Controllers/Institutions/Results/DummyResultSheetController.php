@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers\Institutions\Results;
 
-use App\Enums\ResultTemplateType;
+use App\Enums\ResultSheetType;
 use App\Enums\TermType;
 use App\Http\Controllers\Controller;
 use App\Models\AcademicSession;
@@ -15,6 +15,7 @@ use App\Models\CourseResult;
 use App\Models\CourseResultInfo;
 use App\Models\Institution;
 use App\Models\ResultCommentTemplate;
+use App\Models\ResultSheetTemplate;
 use App\Models\Student;
 use App\Models\TermDetail;
 use App\Models\TermResult;
@@ -22,14 +23,20 @@ use App\Models\User;
 use App\Support\SettingsHandler;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
-use Illuminate\Validation\Rules\Enum;
+use Illuminate\Validation\Rule;
 
 class DummyResultSheetController extends Controller
 {
   public function __invoke(Institution $institution, Request $request)
   {
     $data = $request->validate([
-      'template' => ['required', new Enum(ResultTemplateType::class)]
+      'template' => [
+        'required',
+        Rule::exists('result_sheet_templates', 'slug')->where(
+          'result_type',
+          ResultSheetType::FullTerm->value
+        )
+      ]
     ]);
 
     $institution->loadMissing('institutionSettings', 'institutionGroup');
@@ -135,7 +142,13 @@ class DummyResultSheetController extends Controller
       'signed_url' => null
     ];
 
-    return inertia("institutions/result-sheets/{$data['template']}", $viewData);
+    $template = ResultSheetTemplate::query()
+      ->forResultType(ResultSheetType::FullTerm)
+      ->availableForTerm($term)
+      ->where('slug', $data['template'])
+      ->firstOrFail();
+
+    return inertia($template->inertiaComponent(), $viewData);
   }
 
   private function academicSession(

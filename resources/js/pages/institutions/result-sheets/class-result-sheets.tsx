@@ -13,7 +13,7 @@ interface Props {
   term: string;
   forMidTerm: boolean;
   results: ResultProps[];
-  resultTemplete: string;
+  resultTemplate: string;
 }
 export default function ClassResultSheets({
   classification,
@@ -21,7 +21,7 @@ export default function ClassResultSheets({
   term,
   forMidTerm,
   results,
-  resultTemplete,
+  resultTemplate,
 }: Props) {
   const { DownloadButton } = useDownloadHtml();
 
@@ -49,7 +49,7 @@ export default function ClassResultSheets({
       <Div>
         <MultipleResultSheets
           results={results}
-          resultTemplete={resultTemplete}
+          resultTemplate={resultTemplate}
         />
       </Div>
     </Div>

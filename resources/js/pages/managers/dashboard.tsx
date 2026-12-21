@@ -67,6 +67,7 @@ interface Props {
     partnerUsersCount: number;
     bankAccountsCount: number;
     totalWithdrawalsCount: number;
+    pendingWithdrawalsCount: number;
   } | null;
 }
 
@@ -415,6 +416,11 @@ function ManagerDashboard({
                 label="Total Withdrawals"
                 value={partnerAnalytics.totalWithdrawalsCount}
                 tone="gray"
+              />
+              <PartnerMetricCard
+                label="Pending Withdrawals"
+                value={partnerAnalytics.pendingWithdrawalsCount}
+                tone="orange"
               />
             </SimpleGrid>
           )}

@@ -5,13 +5,13 @@ import { ResultProps } from '@/util/result-util';
 
 interface Props {
   results: ResultProps[];
-  resultTemplete: string;
+  resultTemplate: string;
 }
 export default function MultipleResultSheets({
   results,
-  resultTemplete,
+  resultTemplate,
 }: Props) {
-  const template = resultTemplete.replaceAll('-', '').toLowerCase();
+  const template = resultTemplate.replaceAll('-', '').toLowerCase();
 
   function A4Page({ children, ...props }: PropsWithChildren & BoxProps) {
     return (
@@ -23,7 +23,7 @@ export default function MultipleResultSheets({
 
   return (
     <Div>
-      {results.map((result, index) => (
+      {results.map((result) => (
         <A4Page key={result.termResult.id}>
           <DynamicComponent
             name={template as keyof typeof components}
@@ -45,20 +45,14 @@ const components = {
   template6: React.lazy(() => import('./template-6')),
   template7: React.lazy(() => import('./template-7')),
   template8: React.lazy(() => import('./template-8')),
-  template9: React.lazy(() => import('./template-9')),
 };
 
-type ComponentName = keyof typeof components;
-
 interface DynamicComponentProps {
-  name: string; //T;
+  name: keyof typeof components;
   props: ResultProps;
 }
 
-function DynamicComponent<T extends ComponentName>({
-  name,
-  props,
-}: DynamicComponentProps) {
-  const Component = components[name as keyof typeof components];
+function DynamicComponent({ name, props }: DynamicComponentProps) {
+  const Component = components[name];
   return <Component {...props} />; // {...props} />;
 }

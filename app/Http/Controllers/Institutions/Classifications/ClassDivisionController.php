@@ -5,6 +5,8 @@ use App\Enums\InstitutionUserType;
 use App\Http\Controllers\Controller;
 use App\Models\Institution;
 use App\Models\ClassDivision;
+use App\Enums\ResultSheetType;
+use App\Models\ResultSheetTemplate;
 
 use App\Models\Classification;
 use App\Rules\ValidateExistsRule;
@@ -31,7 +33,11 @@ class ClassDivisionController extends Controller
       ->withCount('classifications')
       ->with('classifications');
     return inertia('institutions/class-divisions/list-class-divisions', [
-      'classdivisions' => paginateFromRequest($query)
+      'classdivisions' => paginateFromRequest($query),
+      'resultSheetTemplates' => ResultSheetTemplate::query()
+        ->forResultType(ResultSheetType::FullTerm)
+        ->orderBy('id')
+        ->get()
     ]);
   }
 

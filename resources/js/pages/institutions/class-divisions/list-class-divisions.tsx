@@ -1,5 +1,9 @@
 import React from 'react';
-import { ClassDivision, Classification } from '@/types/models';
+import {
+  ClassDivision,
+  Classification,
+  ResultSheetTemplate,
+} from '@/types/models';
 import {
   HStack,
   IconButton,
@@ -32,9 +36,13 @@ import ListEmptyState from '@/components/list-empty-state';
 
 interface Props {
   classdivisions: PaginationResponse<ClassDivision>;
+  resultSheetTemplates: ResultSheetTemplate[];
 }
 
-export default function ListClassDivision({ classdivisions }: Props) {
+export default function ListClassDivision({
+  classdivisions,
+  resultSheetTemplates,
+}: Props) {
   const { instRoute } = useInstitutionRoute();
   const deleteForm = useWebForm({});
   const { handleResponseToast } = useMyToast();
@@ -182,6 +190,7 @@ export default function ListClassDivision({ classdivisions }: Props) {
           onClose={createEditModal.close}
           onSuccess={() => Inertia.reload()}
           classDivision={createEditModal.state}
+          resultSheetTemplates={resultSheetTemplates}
         />
       )}
       {addClassificationsModal.state && (

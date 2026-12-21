@@ -3,6 +3,7 @@ namespace App\Http\Controllers\Institutions\Students;
 
 use App\Actions\CourseResult\GenerateCourseSessionResult;
 use App\Enums\ResultCommentTemplateType;
+use App\Enums\ResultSheetType;
 use App\Enums\TermType;
 use App\Http\Controllers\Controller;
 use App\Models\AcademicSession;
@@ -11,6 +12,7 @@ use App\Models\CourseResult;
 use App\Models\CourseResultInfo;
 use App\Models\Institution;
 use App\Models\ResultCommentTemplate;
+use App\Models\ResultSheetTemplate;
 use App\Models\SessionResult;
 use App\Models\Student;
 use App\Models\TermResult;
@@ -71,22 +73,24 @@ class SessionResultController extends Controller
 
   function show(Institution $institution, SessionResult $sessionResult)
   {
-    return inertia(
-      'institutions/session-result-sheets/session-result-template-1',
-      [
-        'sessionResult' => $sessionResult->load(
-          'student.user',
-          'academicSession',
-          'student',
-          'classification.classificationGroup'
-        ),
-        'termResultDetails' => $this->getTermResultDetails($sessionResult),
-        'resultCommentTemplate' => ResultCommentTemplate::getTemplate(
-          $sessionResult->classification_id,
-          type: ResultCommentTemplateType::SessionResult
-        )
-      ]
-    );
+    $template = ResultSheetTemplate::query()
+      ->forResultType(ResultSheetType::Session)
+      ->orderBy('id')
+      ->firstOrFail();
+
+    return inertia($template->inertiaComponent(), [
+      'sessionResult' => $sessionResult->load(
+        'student.user',
+        'academicSession',
+        'student',
+        'classification.classificationGroup'
+      ),
+      'termResultDetails' => $this->getTermResultDetails($sessionResult),
+      'resultCommentTemplate' => ResultCommentTemplate::getTemplate(
+        $sessionResult->classification_id,
+        type: ResultCommentTemplateType::SessionResult
+      )
+    ]);
   }
 
   private function getTermResultDetails(SessionResult $sessionResult)
@@ -144,6 +148,10 @@ class SessionResultController extends Controller
       'You are not allowed to view this page'
     );
     $settingsHandler = SettingsHandler::makeFromRoute();
+    $resultSheetTemplate = ResultSheetTemplate::query()
+      ->forResultType(ResultSheetType::Session)
+      ->orderBy('id')
+      ->firstOrFail();
     $sessionResults = SessionResult::query()
       ->where('classification_id', $classification->id)
       ->where(
@@ -168,6 +176,7 @@ class SessionResultController extends Controller
         $classification,
         type: ResultCommentTemplateType::SessionResult
       ),
+      'resultTemplate' => $resultSheetTemplate->slug,
       'classification' => $classification->loadMissing('classificationGroup')
     ]);
   }
