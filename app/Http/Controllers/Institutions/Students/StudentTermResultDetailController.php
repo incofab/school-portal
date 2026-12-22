@@ -2,12 +2,14 @@
 
 namespace App\Http\Controllers\Institutions\Students;
 
+use App\Enums\ResultCommentTemplateType;
 use App\Enums\TermType;
 use App\Http\Controllers\Controller;
 use App\Models\AcademicSession;
 use App\Models\Classification;
 use App\Models\Assessment;
 use App\Models\Institution;
+use App\Models\ResultCommentTemplate;
 use App\Models\Student;
 use App\Models\TermResult;
 
@@ -91,7 +93,12 @@ class StudentTermResultDetailController extends Controller
         ->learningEvaluations()
         ->with('learningEvaluationDomain')
         ->orderBy('learning_evaluation_domain_id')
-        ->get()
+        ->get(),
+      'resultCommentTemplate' => ResultCommentTemplate::getTemplate(
+        $classification,
+        $termResult->for_mid_term,
+        type: ResultCommentTemplateType::FullTermResult
+      )
     ]);
   }
 }

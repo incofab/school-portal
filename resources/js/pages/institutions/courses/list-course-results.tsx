@@ -128,10 +128,6 @@ export default function ListCourseResults({
       sortKey: 'position',
     },
     {
-      label: 'Grade',
-      value: 'grade',
-    },
-    {
       label: 'Teacher',
       value: 'teacher.full_name',
     },
