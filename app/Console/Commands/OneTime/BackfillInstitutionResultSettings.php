@@ -5,6 +5,7 @@ namespace App\Console\Commands\OneTime;
 use App\Enums\InstitutionSettingType;
 use App\Enums\ResultSettingType;
 use App\Enums\ResultSheetType;
+use App\Enums\TermType;
 use App\Models\InstitutionSetting;
 use App\Models\ResultSheetTemplate;
 use Illuminate\Console\Command;
@@ -24,6 +25,12 @@ class BackfillInstitutionResultSettings extends Command
         $scanned = 0;
         $updated = 0;
         $skipped = 0;
+
+        [$templateRowsScanned, $templateRowsUpdated, $templateRowsSkipped] =
+            $this->backfillStandaloneTemplates($dryRun);
+        $scanned += $templateRowsScanned;
+        $updated += $templateRowsUpdated;
+        $skipped += $templateRowsSkipped;
 
         InstitutionSetting::query()
             ->withoutGlobalScopes()
@@ -47,22 +54,17 @@ class BackfillInstitutionResultSettings extends Command
                     $changed = false;
                     $legacyTemplate = $values[ResultSettingType::Template->value] ?? null;
                     if (is_string($legacyTemplate) && $legacyTemplate !== '') {
-                        $templateExists = ResultSheetTemplate::query()
+                        $template = ResultSheetTemplate::query()
                             ->withoutGlobalScopes()
                             ->where('slug', $legacyTemplate)
-                            ->where('result_type', ResultSheetType::FullTerm->value)
-                            ->exists();
+                            ->first();
+                        $templateSettings = $template
+                            ? $this->templateSettings($template)
+                            : [];
 
-                        if ($templateExists) {
-                            foreach (
-                                [
-                                    ResultSettingType::TemplateFirstTerm,
-                                    ResultSettingType::TemplateSecondTerm,
-                                    ResultSettingType::TemplateThirdTerm,
-                                    ResultSettingType::TemplateMidTerm,
-                                ] as $key
-                            ) {
-                                $values[$key->value] ??= $legacyTemplate;
+                        if ($templateSettings !== []) {
+                            foreach ($templateSettings as $key => $slug) {
+                                $values[$key] ??= $slug;
                             }
                             unset($values[ResultSettingType::Template->value]);
                             $changed = true;
@@ -102,12 +104,119 @@ class BackfillInstitutionResultSettings extends Command
 
         $this->components->info(
             ($dryRun ? 'Dry run complete. ' : 'Backfill complete. ').
-              "Scanned {$scanned} result settings; ".
+              "Scanned {$scanned} settings; ".
               ($dryRun ? 'would update' : 'updated').
               " {$updated}; skipped {$skipped}."
         );
 
         return self::SUCCESS;
+    }
+
+    /** @return array{int, int, int} */
+    private function backfillStandaloneTemplates(bool $dryRun): array
+    {
+        $scanned = 0;
+        $updated = 0;
+        $skipped = 0;
+
+        InstitutionSetting::query()
+            ->withoutGlobalScopes()
+            ->where('key', 'result-template')
+            ->orderBy('id')
+            ->chunkById(200, function (Collection $templateSettings) use (
+                $dryRun,
+                &$scanned,
+                &$updated,
+                &$skipped
+            ) {
+                foreach ($templateSettings as $templateSetting) {
+                    $scanned++;
+                    $templateSlug = trim((string) $templateSetting->value);
+                    $template = $templateSlug !== ''
+                        ? ResultSheetTemplate::query()
+                            ->withoutGlobalScopes()
+                            ->where('slug', $templateSlug)
+                            ->first()
+                        : null;
+                    $templateSettings = $template
+                        ? $this->templateSettings($template)
+                        : [];
+
+                    if ($templateSettings === []) {
+                        $skipped++;
+
+                        continue;
+                    }
+
+                    $resultSetting = InstitutionSetting::query()
+                        ->withoutGlobalScopes()
+                        ->where('institution_id', $templateSetting->institution_id)
+                        ->where('key', InstitutionSettingType::Result->value)
+                        ->first();
+                    $values = $this->decodeValues($resultSetting?->value) ?? [];
+                    $updatedValues = $values;
+                    foreach ($templateSettings as $key => $slug) {
+                        $updatedValues[$key] ??= $slug;
+                    }
+
+                    $updated++;
+                    if ($dryRun) {
+                        continue;
+                    }
+
+                    if (! $resultSetting || $updatedValues !== $values) {
+                        $resultSetting ??= new InstitutionSetting([
+                            'institution_id' => $templateSetting->institution_id,
+                            'key' => InstitutionSettingType::Result->value,
+                        ]);
+                        $resultSetting->value = json_encode($updatedValues);
+                        $resultSetting->type = 'array';
+                        $resultSetting->save();
+                    }
+
+                    $templateSetting->delete();
+                }
+            });
+
+        return [$scanned, $updated, $skipped];
+    }
+
+    /** @return array<string, string> */
+    private function templateSettings(ResultSheetTemplate $template): array
+    {
+        return match ($template->result_type) {
+            ResultSheetType::Session->value => [
+                ResultSettingType::TemplateSession->value => $template->slug,
+            ],
+            ResultSheetType::MidTerm->value => [
+                ResultSettingType::TemplateMidTerm->value => $template->slug,
+            ],
+            ResultSheetType::FullTerm->value => $this->fullTermTemplateSettings(
+                $template
+            ),
+            default => []
+        };
+    }
+
+    /** @return array<string, string> */
+    private function fullTermTemplateSettings(
+        ResultSheetTemplate $template
+    ): array {
+        $termSettings = [
+            TermType::First->value => ResultSettingType::TemplateFirstTerm->value,
+            TermType::Second->value => ResultSettingType::TemplateSecondTerm->value,
+            TermType::Third->value => ResultSettingType::TemplateThirdTerm->value,
+        ];
+        $settings = [];
+        foreach ($termSettings as $term => $key) {
+            if ($template->term === null || $template->term === $term) {
+                $settings[$key] = $template->slug;
+            }
+        }
+
+        $settings[ResultSettingType::TemplateMidTerm->value] = $template->slug;
+
+        return $settings;
     }
 
     /** @return array<string, bool>|null */
