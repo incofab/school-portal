@@ -363,7 +363,9 @@ class ClassResultInfoController extends Controller
           ->availableForTerm($term);
       })
       ->value('result_template');
-    $templateSlug = $divisionTemplateSlug ?? $setting->getResultTemplate($term);
+    $templateSlug =
+      $divisionTemplateSlug ??
+      $setting->getResultTemplate($term, (bool) $classResultInfo->for_mid_term);
     $resultTemplate = ResultSheetTemplate::query()
       ->forResultType(ResultSheetType::FullTerm)
       ->availableForTerm($term)

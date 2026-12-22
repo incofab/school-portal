@@ -2,7 +2,6 @@ import {
   Avatar,
   Divider,
   HStack,
-  Img,
   Spacer,
   Text,
   VStack,
@@ -38,7 +37,23 @@ export default function Template1(props: ResultProps) {
     showExamResult,
   } = props;
   const { currentInstitution } = useSharedProps();
-  const { hidePosition, showGrade } = useResultSetting();
+  const {
+    hidePosition,
+    displayGrade,
+    displayResult,
+    displaySubjectGrade,
+    displaySubjectComment,
+    displayClassPosition,
+    displayStudentCount,
+    displayStudentName,
+    displayStudentId,
+    displayClass,
+    displaySession,
+    displayTerm,
+    displaySchoolLogo,
+    displayTotaling,
+    displayHeight,
+  } = useResultSetting();
   const titles = ResultUtil.getClassificationGroupTitles(classification);
   const relevantAssessments = ResultUtil.getRelevantAssessments(
     assessments,
@@ -107,11 +122,13 @@ export default function Template1(props: ResultProps) {
       >
         <VStack align={'stretch'}>
           <HStack background={'#FAFAFA'} p={2}>
-            <Avatar
-              size={'2xl'}
-              name="Institution logo"
-              src={currentInstitution.photo ?? ImagePaths.default_school_logo}
-            />
+            {displaySchoolLogo && (
+              <Avatar
+                size={'2xl'}
+                name="Institution logo"
+                src={currentInstitution.photo ?? ImagePaths.default_school_logo}
+              />
+            )}
             <VStack spacing={1} align={'stretch'} width={'full'}>
               <Text fontSize={'2xl'} fontWeight={'bold'} textAlign={'center'}>
                 {currentInstitution.name}
@@ -129,8 +146,11 @@ export default function Template1(props: ResultProps) {
                 textAlign={'center'}
                 fontSize={'18px'}
               >
-                {academicSession?.title} - {startCase(termResult.term)}{' '}
-                {termResult.for_mid_term ? 'Mid ' : ''}Term Result
+                {displaySession && `${academicSession?.title} - `}
+                {displayTerm &&
+                  `${termResult.for_mid_term ? 'Mid ' : ''}${startCase(
+                    termResult.term
+                  )} Term Result`}
               </Text>
             </VStack>
             <Avatar
@@ -140,38 +160,54 @@ export default function Template1(props: ResultProps) {
             />
           </HStack>
           <HStack>
-            <LabelText label="Name" text={student?.user?.full_name} />
+            {displayStudentName && (
+              <LabelText label="Name" text={student?.user?.full_name} />
+            )}
+            {displayStudentId && (
+              <LabelText label={`${titles.student} ID`} text={student.code} />
+            )}
             <Spacer />
             <LabelText label="Gender" text={student.user?.gender} />
           </HStack>
           <HStack mt={1}>
-            <LabelText label="Class" text={classification.title} />
-            {hidePosition ? (
-              <></>
-            ) : (
+            {displayClass && (
+              <LabelText label="Class" text={classification.title} />
+            )}
+            {displayClassPosition && (
               <>
                 <Spacer />
                 <LabelText
                   label="Position"
-                  text={
-                    showGrade
-                      ? ResultUtil.getGrade(
-                          termResult.average,
-                          resultCommentTemplate
-                        ).grade
-                      : `${termResult.position} ${ResultUtil.getPositionSuffix(
-                          termResult.position
-                        )}`
-                  }
+                  text={`${termResult.position} ${ResultUtil.getPositionSuffix(
+                    termResult.position
+                  )}`}
                 />
               </>
             )}
+            {displayGrade && (
+              <LabelText
+                label="Grade"
+                text={
+                  ResultUtil.getGrade(termResult.average, resultCommentTemplate)
+                    .grade
+                }
+              />
+            )}
             <Spacer />
-            <LabelText
-              label={`No of ${titles.students} in Class`}
-              text={classResultInfo.num_of_students}
-            />
+            {displayStudentCount && (
+              <LabelText
+                label={`No of ${titles.students} in Class`}
+                text={classResultInfo.num_of_students}
+              />
+            )}
           </HStack>
+          {displayHeight && (
+            <HStack>
+              <LabelText label="Height" text={termResult.height} />
+              <Spacer />
+              <LabelText label="Weight" text={termResult.weight} />
+            </HStack>
+          )}
           <HStack>
             <ClosingDate resultProps={props} />
             <Spacer />
@@ -182,31 +218,38 @@ export default function Template1(props: ResultProps) {
               <thead>
                 <tr>
                   <th>Subjects</th>
-                  {relevantAssessments.map((assessment) => (
-                    <th key={assessment.id}>
-                      <VerticalText text={startCase(assessment.title)} />
-                    </th>
-                  ))}
-                  {showExamResult && (
+                  {displayResult &&
+                    relevantAssessments.map((assessment) => (
+                      <th key={assessment.id}>
+                        <VerticalText text={startCase(assessment.title)} />
+                      </th>
+                    ))}
+                  {displayResult && showExamResult && (
                     <th>
                       <VerticalText text="Exam" />
                     </th>
                   )}
-                  <th>
-                    <VerticalText text="Total" />
-                  </th>
-                  <th>
-                    <VerticalText text="Grade" />
-                  </th>
+                  {displayTotaling && (
+                    <th>
+                      <VerticalText text="Total" />
+                    </th>
+                  )}
+                  {displaySubjectGrade && (
+                    <th>
+                      <VerticalText text="Grade" />
+                    </th>
+                  )}
                   {!hidePosition && (
                     <th>
                       <VerticalText text="Position" />
                     </th>
                   )}
-                  <th>
-                    <VerticalText text="Class Average" />
-                  </th>
-                  <th>Remark</th>
+                  {displayTotaling && (
+                    <th>
+                      <VerticalText text="Class Average" />
+                    </th>
+                  )}
+                  {displaySubjectComment && <th>Subject Comment</th>}
                 </tr>
               </thead>
               <tbody>
@@ -218,25 +261,33 @@ export default function Template1(props: ResultProps) {
                   return (
                     <tr key={courseResult.id}>
                       <td>{courseResult.course?.title}</td>
-                      {relevantAssessments.map((assessment) => (
-                        <td key={assessment.id}>
-                          {ResultUtil.getAssessmentValue(
-                            courseResult,
-                            assessment,
-                            '-'
-                          )}
-                        </td>
-                      ))}
-                      {showExamResult && <td>{courseResult.exam}</td>}
-                      <td>{courseResult.result}</td>
+                      {displayResult &&
+                        relevantAssessments.map((assessment) => (
+                          <td key={assessment.id}>
+                            {ResultUtil.getAssessmentValue(
+                              courseResult,
+                              assessment,
+                              '-'
+                            )}
+                          </td>
+                        ))}
+                      {displayResult && showExamResult && (
+                        <td>{courseResult.exam}</td>
+                      )}
+                      {displayTotaling && <td>{courseResult.result}</td>}
                       {/* <td>{courseResult.grade}</td> */}
-                      <td>{grade}</td>
+                      {displaySubjectGrade && <td>{grade}</td>}
                       {!hidePosition && <td>{courseResult.position}</td>}
-                      <td>
-                        {courseResultInfoData[courseResult.course_id]?.average}
-                      </td>
+                      {displayTotaling && (
+                        <td>
+                          {
+                            courseResultInfoData[courseResult.course_id]
+                              ?.average
+                          }
+                        </td>
+                      )}
                       {/* <td>{ResultUtil.getRemark(courseResult.grade)}</td> */}
-                      <td>{remark}</td>
+                      {displaySubjectComment && <td>{remark}</td>}
                     </tr>
                   );
                 })}
@@ -271,16 +322,18 @@ export default function Template1(props: ResultProps) {
           <Spacer height={'10px'} />
           <HStack align={'stretch'} justify={'space-between'}>
             <Div>
-              <table className="result-analysis-table">
-                <tbody>
-                  {resultDetail.map(({ label, value }) => (
-                    <tr key={label}>
-                      <td style={{ width: '250px' }}>{label}</td>
-                      <td>{roundNumber(value, 2)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+              {displayTotaling && (
+                <table className="result-analysis-table">
+                  <tbody>
+                    {resultDetail.map(({ label, value }) => (
+                      <tr key={label}>
+                        <td style={{ width: '250px' }}>{label}</td>
+                        <td>{roundNumber(value, 2)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
               <table
                 className="result-analysis-table"
                 width={'100%'}
@@ -298,11 +351,11 @@ export default function Template1(props: ResultProps) {
                 </thead>
                 <tbody>
                   {resultCommentTemplate.map((item) => {
-                    const { grade, grade_label } = item;
+                    const { grade } = item;
                     return (
                       <tr key={grade}>
                         <td>{`${item.min}-${item.max}`}</td>
-                        <td>{grade_label}</td>
+                        <td>{item.grade_label}</td>
                         <td>{grade}</td>
                       </tr>
                     );

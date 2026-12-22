@@ -35,7 +35,17 @@ export default function Template4(props: ResultProps) {
     showExamResult,
   } = props;
   const { currentInstitution, stamp } = useSharedProps();
-  const { hidePosition, showGrade } = useResultSetting();
+  const {
+    hidePosition,
+    shouldDisplayHeaderDetail,
+    displayClassPosition,
+    displayGrade,
+    displaySchoolLogo,
+    displayResult,
+    displayTotaling,
+    displaySubjectGrade,
+    displaySubjectComment,
+  } = useResultSetting();
   const titles = ResultUtil.getClassificationGroupTitles(classification);
   const nextTermResumptionDate =
     classResultInfo.next_term_resumption_date ??
@@ -48,27 +58,38 @@ export default function Template4(props: ResultProps) {
   const resultSummary1 = [
     { label: 'Name', value: student.user?.full_name },
     { label: 'Portal Id', value: student.code },
-    ...(hidePosition
-      ? []
-      : [
+    ...(displayClassPosition
+      ? [
           {
             label: 'Position',
-            value: showGrade
-              ? ResultUtil.getGrade(termResult.average, resultCommentTemplate)
-                  .grade
-              : ResultUtil.formatPosition(termResult.position),
+            value: ResultUtil.formatPosition(termResult.position),
           },
-        ]),
+        ]
+      : []),
+    ...(displayGrade
+      ? [
+          {
+            label: 'Grade',
+            value: ResultUtil.getGrade(
+              termResult.average,
+              resultCommentTemplate
+            ).grade,
+          },
+        ]
+      : []),
     ...(termDetail?.end_date
       ? [{ label: 'Closing Date', value: formatAsDate(termDetail.end_date) }]
       : []),
   ];
   const resultSummary2 = [
     { label: 'Class', value: classification.title },
+    { label: 'Height', value: termResult.height },
+    { label: 'Weight', value: termResult.weight },
     {
       label: 'Term',
-      value: `${startCase(termResult.term)} Term, ${academicSession.title}`,
+      value: `${startCase(termResult.term)} Term`,
     },
+    { label: 'Session', value: academicSession.title },
     {
       label: `No of ${titles.students} in Class`,
       value: classResultInfo.num_of_students,
@@ -133,11 +154,13 @@ export default function Template4(props: ResultProps) {
       >
         <VStack align={'stretch'}>
           <HStack background={'#FCFCFC'} p={2}>
-            <Avatar
-              size={'2xl'}
-              name="Institution logo"
-              src={currentInstitution.photo ?? ImagePaths.default_school_logo}
-            />
+            {displaySchoolLogo && (
+              <Avatar
+                size={'2xl'}
+                name="Institution logo"
+                src={currentInstitution.photo ?? ImagePaths.default_school_logo}
+              />
+            )}
             <VStack
               spacing={1}
               align={'stretch'}
@@ -193,22 +216,26 @@ export default function Template4(props: ResultProps) {
             fontSize={'lg'}
           >
             <VStack spacing={2} align={'left'}>
-              {resultSummary1.map((item) => (
-                <LabelText
-                  label={item.label}
-                  text={item.value}
-                  key={'summary1' + item.label}
-                />
-              ))}
+              {resultSummary1
+                .filter((item) => shouldDisplayHeaderDetail(item.label))
+                .map((item) => (
+                  <LabelText
+                    label={item.label}
+                    text={item.value}
+                    key={'summary1' + item.label}
+                  />
+                ))}
             </VStack>
             <VStack spacing={2} align={'left'}>
-              {resultSummary2.map((item) => (
-                <LabelText
-                  label={item.label}
-                  text={item.value}
-                  key={'summary2' + item.label}
-                />
-              ))}
+              {resultSummary2
+                .filter((item) => shouldDisplayHeaderDetail(item.label))
+                .map((item) => (
+                  <LabelText
+                    label={item.label}
+                    text={item.value}
+                    key={'summary2' + item.label}
+                  />
+                ))}
             </VStack>
           </Flex>
           <Spacer height={3} />
@@ -229,19 +256,20 @@ export default function Template4(props: ResultProps) {
               >
                 <tr>
                   <th>Subject</th>
-                  {relevantAssessments.map((assessment) => (
-                    <th
-                      style={{
-                        background: '#5b9bd5',
-                        border: '1px solid #FFF',
-                        color: '#FFF',
-                      }}
-                      key={'result-header' + assessment.title}
-                    >
-                      {startCase(assessment.title)}
-                    </th>
-                  ))}
-                  {showExamResult && (
+                  {displayResult &&
+                    relevantAssessments.map((assessment) => (
+                      <th
+                        style={{
+                          background: '#5b9bd5',
+                          border: '1px solid #FFF',
+                          color: '#FFF',
+                        }}
+                        key={'result-header' + assessment.title}
+                      >
+                        {startCase(assessment.title)}
+                      </th>
+                    ))}
+                  {displayResult && showExamResult && (
                     <th
                       style={{
                         background: '#5b9bd5',
@@ -252,10 +280,10 @@ export default function Template4(props: ResultProps) {
                       Exam
                     </th>
                   )}
-                  <th>Total</th>
+                  {displayTotaling && <th>Total</th>}
                   {!hidePosition && <th>Subject Position</th>}
-                  <th>Grade</th>
-                  <th>Remark</th>
+                  {displaySubjectGrade && <th>Grade</th>}
+                  {displaySubjectComment && <th>Subject Comment</th>}
                 </tr>
               </thead>
               <tbody>
@@ -269,28 +297,33 @@ export default function Template4(props: ResultProps) {
                       <td style={{ fontWeight: 'bold' }}>
                         {courseResult.course?.title}
                       </td>
-                      {relevantAssessments.map((assessment) => (
-                        <td
-                          key={`assessment-val-${courseResult.id}-${assessment.id}`}
-                        >
-                          {ResultUtil.getAssessmentValue(
-                            courseResult,
-                            assessment,
-                            '-'
-                          )}
+                      {displayResult &&
+                        relevantAssessments.map((assessment) => (
+                          <td
+                            key={`assessment-val-${courseResult.id}-${assessment.id}`}
+                          >
+                            {ResultUtil.getAssessmentValue(
+                              courseResult,
+                              assessment,
+                              '-'
+                            )}
+                          </td>
+                        ))}
+                      {displayResult && showExamResult && (
+                        <td>{courseResult.exam}</td>
+                      )}
+                      {displayTotaling && (
+                        <td style={{ fontWeight: 'bold' }}>
+                          {courseResult.result}
                         </td>
-                      ))}
-                      {showExamResult && <td>{courseResult.exam}</td>}
-                      <td style={{ fontWeight: 'bold' }}>
-                        {courseResult.result}
-                      </td>
+                      )}
                       {!hidePosition && (
                         <td>
                           {ResultUtil.formatPosition(courseResult.position)}
                         </td>
                       )}
-                      <td>{grade}</td>
-                      <td>{remark}</td>
+                      {displaySubjectGrade && <td>{grade}</td>}
+                      {displaySubjectComment && <td>{remark}</td>}
                     </tr>
                   );
                 })}

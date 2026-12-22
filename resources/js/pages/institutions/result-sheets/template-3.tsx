@@ -38,7 +38,17 @@ export default function Template3(props: ResultProps) {
     showExamResult,
   } = props;
   const { currentInstitution, stamp } = useSharedProps();
-  const { hidePosition, showGrade } = useResultSetting();
+  const {
+    hidePosition,
+    shouldDisplayHeaderDetail,
+    displayClassPosition,
+    displayGrade,
+    displaySchoolLogo,
+    displayResult,
+    displaySubjectGrade,
+    displaySubjectComment,
+    displayTotaling,
+  } = useResultSetting();
   const titles = ResultUtil.getClassificationGroupTitles(classification);
   const nextTermResumptionDate =
     classResultInfo.next_term_resumption_date ??
@@ -70,6 +80,8 @@ export default function Template3(props: ResultProps) {
       value: getMaxObtainableScore(props),
     },
     { label: 'Class Average', value: classResultInfo.average },
+    { label: 'Height', value: termResult.height },
+    { label: 'Weight', value: termResult.weight },
     { label: 'Portal Id', value: student.code },
     ...(termDetail?.end_date
       ? [{ label: 'Closing Date', value: formatAsDate(termDetail.end_date) }]
@@ -80,15 +92,29 @@ export default function Template3(props: ResultProps) {
     { label: 'Class', value: classification.title },
     {
       label: 'Term',
-      value: `${termResult.term} Term, ${academicSession.title} Session`,
+      value: `${termResult.term} Term`,
     },
+    { label: 'Session', value: `${academicSession.title} Session` },
     { label: 'Average', value: termResult.average },
-    {
-      label: 'Position',
-      value: hidePosition
-        ? ResultUtil.getGrade(termResult.average, resultCommentTemplate).remark
-        : ResultUtil.formatPosition(termResult.position),
-    },
+    ...(displayClassPosition
+      ? [
+          {
+            label: 'Position',
+            value: ResultUtil.formatPosition(termResult.position),
+          },
+        ]
+      : []),
+    ...(displayGrade
+      ? [
+          {
+            label: 'Grade',
+            value: ResultUtil.getGrade(
+              termResult.average,
+              resultCommentTemplate
+            ).grade,
+          },
+        ]
+      : []),
     ...(nextTermResumptionDate
       ? [
           {
@@ -202,11 +228,13 @@ export default function Template3(props: ResultProps) {
       >
         <VStack align={'stretch'}>
           <HStack background={'#FCFCFC'} p={2}>
-            <Avatar
-              size={'2xl'}
-              name="Institution logo"
-              src={currentInstitution.photo ?? ImagePaths.default_school_logo}
-            />
+            {displaySchoolLogo && (
+              <Avatar
+                size={'2xl'}
+                name="Institution logo"
+                src={currentInstitution.photo ?? ImagePaths.default_school_logo}
+              />
+            )}
             <VStack
               spacing={1}
               align={'stretch'}
@@ -252,22 +280,26 @@ export default function Template3(props: ResultProps) {
             fontSize={'sm'}
           >
             <VStack spacing={0} align={'left'}>
-              {resultSummary1.map((item) => (
-                <LabelText
-                  label={item.label}
-                  text={item.value}
-                  key={item.label}
-                />
-              ))}
+              {resultSummary1
+                .filter((item) => shouldDisplayHeaderDetail(item.label))
+                .map((item) => (
+                  <LabelText
+                    label={item.label}
+                    text={item.value}
+                    key={item.label}
+                  />
+                ))}
             </VStack>
             <VStack spacing={0} align={'left'}>
-              {resultSummary2.map((item) => (
-                <LabelText
-                  label={item.label}
-                  text={item.value}
-                  key={item.label}
-                />
-              ))}
+              {resultSummary2
+                .filter((item) => shouldDisplayHeaderDetail(item.label))
+                .map((item) => (
+                  <LabelText
+                    label={item.label}
+                    text={item.value}
+                    key={item.label}
+                  />
+                ))}
             </VStack>
           </Flex>
           <div className="table-container">
@@ -294,16 +326,17 @@ export default function Template3(props: ResultProps) {
                   >
                     Subject
                   </th>
-                  {assessments.map((assessment) => (
-                    <th key={assessment.id}>{startCase(assessment.title)}</th>
-                  ))}
-                  {showExamResult && <th>Exam</th>}
-                  <th>Total</th>
+                  {displayResult &&
+                    relevantAssessments.map((assessment) => (
+                      <th key={assessment.id}>{startCase(assessment.title)}</th>
+                    ))}
+                  {displayResult && showExamResult && <th>Exam</th>}
+                  {displayTotaling && <th>Total</th>}
                   {!hidePosition && <th>Pos</th>}
-                  <th>Grade</th>
-                  <th>Highest</th>
-                  <th>Lowest</th>
-                  <th>Remark</th>
+                  {displaySubjectGrade && <th>Grade</th>}
+                  {displayTotaling && <th>Highest</th>}
+                  {displayTotaling && <th>Lowest</th>}
+                  {displaySubjectComment && <th>Subject Comment</th>}
                 </tr>
               </thead>
               <tbody>
@@ -317,28 +350,45 @@ export default function Template3(props: ResultProps) {
                       <td style={{ fontWeight: 'bold' }}>
                         {courseResult.course?.title}
                       </td>
-                      {relevantAssessments.map((assessment) => (
-                        <td key={assessment.id}>
-                          {ResultUtil.getAssessmentValue(
-                            courseResult,
-                            assessment,
-                            '-'
-                          )}
+                      {displayResult &&
+                        relevantAssessments.map((assessment) => (
+                          <td key={assessment.id}>
+                            {ResultUtil.getAssessmentValue(
+                              courseResult,
+                              assessment,
+                              '-'
+                            )}
+                          </td>
+                        ))}
+                      {displayResult && showExamResult && (
+                        <td>{courseResult.exam}</td>
+                      )}
+                      {displayTotaling && (
+                        <td style={{ fontWeight: 'bold' }}>
+                          {courseResult.result}
                         </td>
-                      ))}
-                      {showExamResult && <td>{courseResult.exam}</td>}
-                      <td style={{ fontWeight: 'bold' }}>
-                        {courseResult.result}
-                      </td>
+                      )}
                       {!hidePosition && <td>{courseResult.position}</td>}
-                      <td style={{ fontWeight: 'bold' }}>{grade}</td>
-                      <td>
-                        {courseResultInfoData[courseResult.course_id].max_score}
-                      </td>
-                      <td>
-                        {courseResultInfoData[courseResult.course_id].min_score}
-                      </td>
-                      <td>{remark}</td>
+                      {displaySubjectGrade && (
+                        <td style={{ fontWeight: 'bold' }}>{grade}</td>
+                      )}
+                      {displayTotaling && (
+                        <td>
+                          {
+                            courseResultInfoData[courseResult.course_id]
+                              .max_score
+                          }
+                        </td>
+                      )}
+                      {displayTotaling && (
+                        <td>
+                          {
+                            courseResultInfoData[courseResult.course_id]
+                              .min_score
+                          }
+                        </td>
+                      )}
+                      {displaySubjectComment && <td>{remark}</td>}
                     </tr>
                   );
                 })}

@@ -256,9 +256,30 @@ export enum UserFullNameFormat {
 
 export enum ResultSettingType {
   Template = 'template',
+  TemplateFirstTerm = 'template-first-term',
+  TemplateSecondTerm = 'template-second-term',
+  TemplateThirdTerm = 'template-third-term',
+  TemplateMidTerm = 'template-mid-term',
+  TemplateSession = 'template-session',
   PositionDisplayType = 'position-display-type',
   ExamMode = 'exam-mode',
   UseSessionResultAsThirdTerm = 'use-session-result-as-third-term',
+  DisplayResult = 'display-result',
+  DisplayGrade = 'display-grade',
+  DisplaySubjectPosition = 'display-subject-position',
+  DisplayClassPosition = 'display-class-position',
+  DisplayHeight = 'display-height',
+  DisplayTotaling = 'display-totaling',
+  DisplayStudentCount = 'display-student-count',
+  DisplaySubjectGrade = 'display-subject-grade',
+  DisplaySubjectComment = 'display-subject-comment',
+  DisplayStudentName = 'display-student-name',
+  DisplayStudentId = 'display-student-id',
+  DisplayClass = 'display-class',
+  DisplaySession = 'display-session',
+  DisplayTerm = 'display-term',
+  DisplaySchoolLogo = 'display-school-logo',
+  AccentColor = 'accent-color',
 }
 
 export enum PositionDisplayType {

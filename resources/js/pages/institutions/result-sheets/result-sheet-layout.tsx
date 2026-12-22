@@ -1,5 +1,5 @@
-import React, { PropsWithChildren } from 'react';
-import { ResultProps } from '@/util/result-util';
+import React, { CSSProperties, PropsWithChildren } from 'react';
+import { ResultProps, useResultSetting } from '@/util/result-util';
 import { formatAsDate } from '@/util/util';
 import PagePrintLayout from '@/domain/institutions/page-print-layout';
 import { LabelText } from '@/components/result-helper-components';
@@ -19,6 +19,7 @@ export default function ResultSheetLayout({
   useBgStyle,
 }: Props & PropsWithChildren) {
   const filename = `${resultProps.student.user?.full_name}-result-${resultProps.termResult.term}-${resultProps.termResult.id}.pdf`;
+  const { accentColor } = useResultSetting();
   return (
     <PagePrintLayout
       useBgStyle={useBgStyle}
@@ -26,7 +27,12 @@ export default function ResultSheetLayout({
       signed_url={resultProps.signed_url}
       contentId={'result-sheet'}
     >
-      {children}
+      <div
+        data-result-sheet
+        style={{ '--result-accent-color': accentColor } as CSSProperties}
+      >
+        {children}
+      </div>
     </PagePrintLayout>
   );
 }

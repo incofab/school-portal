@@ -134,13 +134,25 @@ class SettingsHandler
         : $default);
   }
 
-  public function getResultTemplate(TermType|string|null $term = null): string
-  {
-    $resultSetting = $this->getValue(InstitutionSettingType::Result->value);
+  public function getResultTemplate(
+    TermType|string|null $term = null,
+    bool $forMidTerm = false
+  ): string {
+    $resultSetting = $this->getValue(InstitutionSettingType::Result->value, []);
+    $term = $term instanceof TermType ? $term->value : $term;
+    $termKey = match ($term) {
+      TermType::First->value => ResultSettingType::TemplateFirstTerm->value,
+      TermType::Second->value => ResultSettingType::TemplateSecondTerm->value,
+      TermType::Third->value => ResultSettingType::TemplateThirdTerm->value,
+      default => ResultSettingType::Template->value
+    };
+    $configuredSlug = $forMidTerm
+      ? $resultSetting[ResultSettingType::TemplateMidTerm->value] ?? null
+      : $resultSetting[$termKey] ??
+        ($resultSetting[ResultSettingType::Template->value] ?? null);
     $query = ResultSheetTemplate::query()
       ->forResultType(ResultSheetType::FullTerm)
       ->availableForTerm($term);
-    $configuredSlug = $resultSetting['template'] ?? null;
 
     return $query
       ->when(
@@ -151,6 +163,28 @@ class SettingsHandler
       (ResultSheetTemplate::query()
         ->forResultType(ResultSheetType::FullTerm)
         ->availableForTerm($term)
+        ->orderBy('id')
+        ->value('slug') ??
+        '');
+  }
+
+  public function getSessionResultTemplate(): string
+  {
+    $configuredSlug =
+      $this->getValue(InstitutionSettingType::Result->value, [])[
+        ResultSettingType::TemplateSession->value
+      ] ?? null;
+
+    return ResultSheetTemplate::query()
+      ->forResultType(ResultSheetType::Session)
+      ->when(
+        $configuredSlug,
+        fn($query) => $query->where('slug', $configuredSlug)
+      )
+      ->orderBy('id')
+      ->value('slug') ??
+      (ResultSheetTemplate::query()
+        ->forResultType(ResultSheetType::Session)
         ->orderBy('id')
         ->value('slug') ??
         '');

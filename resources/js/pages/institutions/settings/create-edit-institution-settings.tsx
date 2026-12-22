@@ -16,10 +16,10 @@ import {
 import DashboardLayout from '@/layout/dashboard-layout';
 import useWebForm from '@/hooks/use-web-form';
 import { Inertia } from '@inertiajs/inertia';
-import { InstitutionSetting, ResultSheetTemplate } from '@/types/models';
+import { InstitutionSetting } from '@/types/models';
 import Slab, { SlabBody, SlabHeading } from '@/components/slab';
 import CenteredBox from '@/components/centered-box';
-import { BrandButton } from '@/components/buttons';
+import { BrandButton, LinkButton } from '@/components/buttons';
 import useMyToast from '@/hooks/use-my-toast';
 import useInstitutionRoute from '@/hooks/use-institution-route';
 import EnumSelect from '@/components/dropdown-select/enum-select';
@@ -39,10 +39,6 @@ import {
 import AcademicSessionSelect from '@/components/selectors/academic-session-select';
 import useSharedProps from '@/hooks/use-shared-props';
 import { resizeImage } from '@/util/util';
-import ResultSettings, {
-  getResultSettingsData,
-  ResultSettingsData,
-} from './result-settings';
 import PaymentKeysSettings from './payment-keys-settings';
 import DataSelect from '@/components/dropdown-select/data-select';
 import {
@@ -52,7 +48,6 @@ import {
 
 interface Props {
   settings: { [key: string]: InstitutionSetting };
-  resultSheetTemplates: ResultSheetTemplate[];
 }
 
 interface SettingUpdate {
@@ -103,22 +98,12 @@ const preferredMessageOptions: SelectOptionType<string>[] = [
   { label: 'WhatsApp', value: NotificationChannelsType.Whatsapp },
 ];
 
-export default function CreateOrUpdateInstitutionSettings({
-  settings,
-  resultSheetTemplates,
-}: Props) {
+export default function CreateOrUpdateInstitutionSettings({ settings }: Props) {
   const { handleResponseToast } = useMyToast();
   const { instRoute } = useInstitutionRoute();
   const [activeGroup, setActiveGroup] = useState('');
-  const { currentTerm, currentAcademicSessionId, currentUser, resultSetting } =
+  const { currentTerm, currentAcademicSessionId, currentUser } =
     useSharedProps();
-  const [resultSettings, setResultSettings] = useState<ResultSettingsData>(() =>
-    getResultSettingsData(
-      resultSetting,
-      resultSheetTemplates[0]?.slug,
-      resultSheetTemplates.map((template) => template.slug)
-    )
-  );
 
   const webForm = useWebForm({
     [InstitutionSettingType.CurrentTerm]:
@@ -194,11 +179,6 @@ export default function CreateOrUpdateInstitutionSettings({
       {
         key: InstitutionSettingType.PinUsageCount,
         value: webForm.data[InstitutionSettingType.PinUsageCount],
-      },
-      {
-        key: InstitutionSettingType.Result,
-        value: resultSettings,
-        type: 'array',
       },
     ]);
 
@@ -419,18 +399,16 @@ export default function CreateOrUpdateInstitutionSettings({
                   </FormControl>
                 </SettingsSection>
 
-                <ResultSettings
-                  embedded
-                  resultSheetTemplates={resultSheetTemplates}
-                  data={resultSettings}
-                  onChange={(key, value) =>
-                    setResultSettings((current) => ({
-                      ...current,
-                      [key]: value,
-                    }))
-                  }
-                  showActions={false}
-                />
+                <SettingsSection
+                  title="Result presentation"
+                  description="Choose result sheet templates, visible details, headers, and colours."
+                >
+                  <LinkButton
+                    title="Open result settings"
+                    href={instRoute('settings.result-presentation')}
+                    variant="outline"
+                  />
+                </SettingsSection>
 
                 <Flex
                   justify={{ base: 'stretch', sm: 'flex-end' }}

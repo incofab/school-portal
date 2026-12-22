@@ -408,6 +408,7 @@ Route::get('/receipts/universal-receipt/{user}', [Web\Payments\ReceiptController
 Route::get('/receipts/{receipt}', [Web\Payments\ReceiptController::class, 'show'])->name('receipts.show');
 
 Route::get('/settings/search', [Web\InstitutionSettingController::class, 'search'])->name('settings.search');
+Route::get('/settings/result-presentation', [Web\InstitutionSettingController::class, 'resultPresentation'])->name('settings.result-presentation');
 Route::post('/settings/store-multiple', [Web\InstitutionSettingController::class, 'storeMultiple'])->name('settings.store-multiple');
 Route::resource('/settings', Web\InstitutionSettingController::class)->only(['index', 'create', 'store']);
 

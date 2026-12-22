@@ -74,29 +74,79 @@ it(
   }
 );
 
-it(
-  'seeds template 9 as a session result template and rejects it for term preview',
-  function () {
-    expect(
-      ResultSheetTemplate::query()
-        ->where('slug', 'template-9')
-        ->value('result_type')
-    )->toBe('session');
+it('seeds template 9 as a session result template', function () {
+  expect(
+    ResultSheetTemplate::query()
+      ->where('slug', 'template-9')
+      ->value('result_type')
+  )->toBe('session');
 
-    $institution = Institution::factory()->create();
+  $institution = Institution::factory()->create();
 
-    actingAs($institution->createdBy)
-      ->from('/')
-      ->get(
-        route('institutions.result-sheets.dummy', [
-          'institution' => $institution,
-          'template' => 'template-9'
-        ])
+  actingAs($institution->createdBy)
+    ->get(
+      route('institutions.result-sheets.dummy', [
+        'institution' => $institution,
+        'template' => 'template-9'
+      ])
+    )
+    ->assertOk()
+    ->assertInertia(
+      fn(Assert $page) => $page->component(
+        'institutions/session-result-sheets/session-result-template-1'
       )
-      ->assertRedirect('/')
-      ->assertSessionHasErrors('template');
-  }
-);
+    );
+});
+
+it('renders session previews with sample results for every term', function () {
+  $institution = Institution::factory()->create();
+  Course::factory()
+    ->count(10)
+    ->withInstitution($institution)
+    ->create();
+
+  actingAs($institution->createdBy)
+    ->get(
+      route('institutions.result-sheets.dummy', [
+        'institution' => $institution,
+        'template' => 'template-9'
+      ])
+    )
+    ->assertOk()
+    ->assertInertia(
+      fn(Assert $page) => $page
+        ->component(
+          'institutions/session-result-sheets/session-result-template-1'
+        )
+        ->has('sessionResult.student')
+        ->has('termResultDetails.first.courseResults', 10)
+        ->has('termResultDetails.second.courseResults', 10)
+        ->has('termResultDetails.third.courseResults', 10)
+    );
+});
+
+it('renders mid-term templates with mid-term demo results', function () {
+  $template = ResultSheetTemplate::query()
+    ->where('slug', 'template-1')
+    ->firstOrFail();
+  $template->update(['result_type' => 'mid-term']);
+  $institution = Institution::factory()->create();
+
+  actingAs($institution->createdBy)
+    ->get(
+      route('institutions.result-sheets.dummy', [
+        'institution' => $institution,
+        'template' => $template->slug
+      ])
+    )
+    ->assertOk()
+    ->assertInertia(
+      fn(Assert $page) => $page
+        ->component("institutions/result-sheets/{$template->slug}")
+        ->where('termResult.for_mid_term', true)
+        ->where('termDetail.for_mid_term', true)
+    );
+});
 
 it('seeds the result sheet template catalog idempotently', function () {
   $this->seed(ResultSheetTemplateSeeder::class);

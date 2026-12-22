@@ -414,17 +414,76 @@ export default ResultUtil;
 
 export function useResultSetting() {
   const { resultSetting } = useSharedProps();
+  const enabled = (key: ResultSettingType, fallback = true) =>
+    resultSetting[key] === undefined ? fallback : Boolean(resultSetting[key]);
   const hidePosition =
     resultSetting[ResultSettingType.PositionDisplayType] ===
     PositionDisplayType.Hidden;
   const showGrade =
     resultSetting[ResultSettingType.PositionDisplayType] ===
     PositionDisplayType.Grade;
-  const showPosition =
-    resultSetting[ResultSettingType.PositionDisplayType] ===
-    PositionDisplayType.Position;
+  const displaySubjectPosition = enabled(
+    ResultSettingType.DisplaySubjectPosition,
+    !hidePosition
+  );
+  const displayClassPosition = enabled(
+    ResultSettingType.DisplayClassPosition,
+    !hidePosition
+  );
+  const displayGrade = enabled(ResultSettingType.DisplayGrade, showGrade);
+  const shouldDisplayHeaderDetail = (label: string) => {
+    const normalized = label.toLowerCase();
+    if (
+      normalized.includes('average') ||
+      normalized.includes('total') ||
+      normalized.includes('maximum')
+    )
+      return enabled(ResultSettingType.DisplayTotaling);
+    if (normalized.includes('name'))
+      return enabled(ResultSettingType.DisplayStudentName);
+    if (normalized.includes('id') || normalized.includes('portal'))
+      return enabled(ResultSettingType.DisplayStudentId);
+    if (normalized.includes('height') || normalized.includes('weight'))
+      return enabled(ResultSettingType.DisplayHeight);
+    if (normalized.includes('student') && normalized.includes('class'))
+      return enabled(ResultSettingType.DisplayStudentCount);
+    if (normalized.includes('position')) return displayClassPosition;
+    if (normalized === 'grade' || normalized.includes('overall grade'))
+      return displayGrade;
+    if (normalized.includes('class'))
+      return enabled(ResultSettingType.DisplayClass);
+    if (normalized.includes('session'))
+      return enabled(ResultSettingType.DisplaySession);
+    if (normalized.includes('term'))
+      return enabled(ResultSettingType.DisplayTerm);
+    return true;
+  };
 
-  return { hidePosition, showGrade, showPosition };
+  return {
+    hidePosition: !displaySubjectPosition,
+    showGrade: displayGrade,
+    displayGrade,
+    showPosition: displaySubjectPosition,
+    displayResult: enabled(ResultSettingType.DisplayResult),
+    displaySubjectPosition,
+    displayClassPosition,
+    displayHeight: enabled(ResultSettingType.DisplayHeight),
+    displayTotaling: enabled(ResultSettingType.DisplayTotaling),
+    displayStudentCount: enabled(ResultSettingType.DisplayStudentCount),
+    displaySubjectGrade: enabled(ResultSettingType.DisplaySubjectGrade),
+    displaySubjectComment: enabled(ResultSettingType.DisplaySubjectComment),
+    displayStudentName: enabled(ResultSettingType.DisplayStudentName),
+    displayStudentId: enabled(ResultSettingType.DisplayStudentId),
+    displayClass: enabled(ResultSettingType.DisplayClass),
+    displaySession: enabled(ResultSettingType.DisplaySession),
+    displayTerm: enabled(ResultSettingType.DisplayTerm),
+    displaySchoolLogo: enabled(ResultSettingType.DisplaySchoolLogo),
+    shouldDisplayHeaderDetail,
+    accentColor:
+      typeof resultSetting[ResultSettingType.AccentColor] === 'string'
+        ? String(resultSetting[ResultSettingType.AccentColor])
+        : '#1f4e79',
+  };
 }
 
 export interface ResultProps {

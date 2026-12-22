@@ -6,16 +6,19 @@ use App\Enums\InstitutionSettingType;
 use App\Enums\NotificationChannelsType;
 use App\Enums\ResultExamMode;
 use App\Enums\ResultSettingType;
+use App\Enums\ResultSheetType;
 use App\Enums\TermType;
 use App\Enums\UserFullNameFormat;
 use App\Models\AcademicSession;
 use App\Models\Institution;
 use App\Models\InstitutionSetting;
+use App\Models\ResultSheetTemplate;
 use App\Models\User;
+use App\Support\SettingsHandler;
+use Database\Seeders\ResultSheetTemplateSeeder;
 
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\assertDatabaseHas;
-use function Pest\Laravel\assertDatabaseMissing;
 
 beforeEach(function () {
   $this->institution = Institution::factory()->create();
@@ -267,6 +270,62 @@ it('stores institution result exam display mode', function () {
   ]);
 });
 
+it('opens result presentation settings with global templates', function () {
+  actingAs($this->admin)
+    ->get(
+      route('institutions.settings.result-presentation', $this->institution)
+    )
+    ->assertOk()
+    ->assertInertia(
+      fn($page) => $page
+        ->component('institutions/settings/result-settings')
+        ->has('resultSheetTemplates')
+    );
+});
+
+it(
+  'stores result template choices, display options, and accent colour',
+  function () {
+    app(ResultSheetTemplateSeeder::class)->run();
+    $fullTermTemplate = ResultSheetTemplate::query()
+      ->forResultType(ResultSheetType::FullTerm)
+      ->firstOrFail();
+    $sessionTemplate = ResultSheetTemplate::query()
+      ->forResultType(ResultSheetType::Session)
+      ->firstOrFail();
+
+    actingAs($this->admin)
+      ->postJson(route('institutions.settings.store', $this->institution), [
+        'key' => InstitutionSettingType::Result->value,
+        'value' => [
+          ResultSettingType::TemplateFirstTerm->value =>
+            $fullTermTemplate->slug,
+          ResultSettingType::TemplateSession->value => $sessionTemplate->slug,
+          ResultSettingType::DisplayResult->value => false,
+          ResultSettingType::DisplayClassPosition->value => true,
+          ResultSettingType::DisplaySubjectComment->value => true,
+          ResultSettingType::AccentColor->value => '#235789'
+        ],
+        'type' => 'array'
+      ])
+      ->assertOk();
+
+    $setting = InstitutionSetting::query()
+      ->where('institution_id', $this->institution->id)
+      ->where('key', InstitutionSettingType::Result->value)
+      ->firstOrFail();
+
+    expect(json_decode($setting->value, true))->toMatchArray([
+      ResultSettingType::TemplateFirstTerm->value => $fullTermTemplate->slug,
+      ResultSettingType::TemplateSession->value => $sessionTemplate->slug,
+      ResultSettingType::DisplayResult->value => false,
+      ResultSettingType::DisplayClassPosition->value => true,
+      ResultSettingType::DisplaySubjectComment->value => true,
+      ResultSettingType::AccentColor->value => '#235789'
+    ]);
+  }
+);
+
 it('stores the session result as the third-term result setting', function () {
   actingAs($this->admin)
     ->postJson(route('institutions.settings.store', $this->institution), [
@@ -286,6 +345,33 @@ it('stores the session result as the third-term result setting', function () {
   expect(json_decode($setting->value, true))->toMatchArray([
     ResultSettingType::UseSessionResultAsThirdTerm->value => true
   ]);
+});
+
+it('resolves templates from the configured term and result type', function () {
+  app(ResultSheetTemplateSeeder::class)->run();
+  $setting = InstitutionSetting::query()->firstOrNew([
+    'institution_id' => $this->institution->id,
+    'key' => InstitutionSettingType::Result->value
+  ]);
+  $setting->type = 'array';
+  $setting->value = json_encode([
+    ResultSettingType::TemplateFirstTerm->value => 'template-2',
+    ResultSettingType::TemplateSecondTerm->value => 'template-3',
+    ResultSettingType::TemplateMidTerm->value => 'template-4',
+    ResultSettingType::TemplateSession->value => 'template-9'
+  ]);
+  $setting->save();
+
+  $handler = SettingsHandler::makeFromInstitution($this->institution);
+
+  expect($handler->getResultTemplate(TermType::First))
+    ->toBe('template-2')
+    ->and($handler->getResultTemplate(TermType::Second))
+    ->toBe('template-3')
+    ->and($handler->getResultTemplate(TermType::First, true))
+    ->toBe('template-4')
+    ->and($handler->getSessionResultTemplate())
+    ->toBe('template-9');
 });
 
 it(

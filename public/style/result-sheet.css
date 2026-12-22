@@ -48,7 +48,20 @@ body {
     width: 100%;
 } */
 .result-table thead {
-  background-color: #f2f2f2;
+  background-color: var(--result-accent-color, #f2f2f2);
+}
+[data-result-sheet] .result-table th,
+[data-result-sheet] .template-9-table th,
+[data-result-sheet] .result-analysis-table th,
+[data-result-sheet] .chakra-table thead,
+[data-result-sheet] .chakra-table thead th {
+  background-color: var(--result-accent-color, #1f4e79) !important;
+  color: white;
+}
+[data-result-sheet] .result-table th,
+[data-result-sheet] .template-9-table th,
+[data-result-sheet] .result-analysis-table th {
+  color: white;
 }
 .result-table,
 .result-table th,

@@ -46,7 +46,24 @@ export default function Template8(props: ResultProps) {
     showExamResult,
   } = props;
   const { currentInstitution, stamp } = useSharedProps();
-  const { hidePosition } = useResultSetting();
+  const {
+    hidePosition,
+    displaySubjectComment,
+    displaySchoolLogo,
+    displayStudentName,
+    displayStudentId,
+    displayClass,
+    displaySession,
+    displayTerm,
+    displayTotaling,
+    displayClassPosition,
+    displayGrade,
+    displayStudentCount,
+    accentColor,
+    displayResult,
+    displaySubjectGrade,
+    displayHeight,
+  } = useResultSetting();
   const titles = ResultUtil.getClassificationGroupTitles(classification);
   const nextTermResumptionDate =
     classResultInfo.next_term_resumption_date ??
@@ -58,7 +75,7 @@ export default function Template8(props: ResultProps) {
   );
 
   // Color Theme
-  const themeColor = 'teal.600';
+  const themeColor = accentColor;
   const themeLight = 'teal.50';
 
   const principalComment = ResultUtil.getPrincipalsComment(
@@ -127,15 +144,17 @@ export default function Template8(props: ResultProps) {
           >
             <VStack align="start" spacing={3}>
               <HStack spacing={3}>
-                <Avatar
-                  size="xl"
-                  name="School Logo"
-                  src={
-                    currentInstitution.photo ?? ImagePaths.default_school_logo
-                  }
-                  bg="white"
-                  p={1}
-                />
+                {displaySchoolLogo && (
+                  <Avatar
+                    size="xl"
+                    name="School Logo"
+                    src={
+                      currentInstitution.photo ?? ImagePaths.default_school_logo
+                    }
+                    bg="white"
+                    p={1}
+                  />
+                )}
                 <VStack align="start" spacing={0}>
                   <Text fontSize="2xl" fontWeight="black" lineHeight={1}>
                     {currentInstitution.name}
@@ -148,15 +167,17 @@ export default function Template8(props: ResultProps) {
                   </Text>
                 </VStack>
               </HStack>
-              <Badge
-                colorScheme="white"
-                variant="outline"
-                px={2}
-                py={1}
-                fontSize="xs"
-              >
-                {academicSession.title} Session
-              </Badge>
+              {displaySession && (
+                <Badge
+                  colorScheme="white"
+                  variant="outline"
+                  px={2}
+                  py={1}
+                  fontSize="xs"
+                >
+                  {academicSession.title} Session
+                </Badge>
+              )}
             </VStack>
           </Box>
 
@@ -165,14 +186,20 @@ export default function Template8(props: ResultProps) {
             <HStack w={'full'} spacing={2}>
               <Spacer />
               <VStack align="end" spacing={1}>
-                <Text fontSize="2xl" fontWeight="bold" color="gray.700">
-                  {startCase(termResult.term)} Term Report
-                </Text>
-                <Text fontSize="xl" fontWeight="bold" textAlign="right">
-                  {student.user?.full_name}
-                </Text>
+                {displayTerm && (
+                  <Text fontSize="2xl" fontWeight="bold" color="gray.700">
+                    {startCase(termResult.term)} Term Report
+                  </Text>
+                )}
+                {displayStudentName && (
+                  <Text fontSize="xl" fontWeight="bold" textAlign="right">
+                    {student.user?.full_name}
+                  </Text>
+                )}
                 <Text fontSize="sm" color="gray.600">
-                  {classification.title} | {student.code}
+                  {displayClass && classification.title}
+                  {displayClass && displayStudentId && ' | '}
+                  {displayStudentId && student.code}
                 </Text>
               </VStack>
               <Avatar
@@ -189,20 +216,39 @@ export default function Template8(props: ResultProps) {
 
         {/* Summary Cards */}
         <SimpleGrid columns={4} spacing={4} px={6} mb={6}>
-          <SummaryCard label="Total Score" value={termResult.total_score} />
-          <SummaryCard label="Average" value={`${termResult.average}`} />
-          <SummaryCard
-            label="Position"
-            value={
-              hidePosition
-                ? '-'
-                : ResultUtil.formatPosition(termResult.position)
-            }
-          />
-          <SummaryCard
-            label={`${titles.students} in Class`}
-            value={classResultInfo.num_of_students}
-          />
+          {displayTotaling && (
+            <SummaryCard label="Total Score" value={termResult.total_score} />
+          )}
+          {displayTotaling && (
+            <SummaryCard label="Average" value={`${termResult.average}`} />
+          )}
+          {displayGrade && (
+            <SummaryCard
+              label="Overall Grade"
+              value={
+                ResultUtil.getGrade(termResult.average, resultCommentTemplate)
+                  .grade
+              }
+            />
+          )}
+          {displayClassPosition && (
+            <SummaryCard
+              label="Position"
+              value={ResultUtil.formatPosition(termResult.position)}
+            />
+          )}
+          {displayStudentCount && (
+            <SummaryCard
+              label={`${titles.students} in Class`}
+              value={classResultInfo.num_of_students}
+            />
+          )}
+          {displayHeight && (
+            <>
+              <SummaryCard label="Height" value={termResult.height ?? '-'} />
+              <SummaryCard label="Weight" value={termResult.weight ?? '-'} />
+            </>
+          )}
           {termDetail?.end_date && (
             <SummaryCard
               label="Closing Date"
@@ -247,31 +293,38 @@ export default function Template8(props: ResultProps) {
                 <Th color="white" borderTopLeftRadius="md">
                   Subject
                 </Th>
-                {relevantAssessments.map((a) => (
-                  <Th key={a.id} isNumeric color="white">
-                    {a.title}
-                  </Th>
-                ))}
-                {showExamResult && (
+                {displayResult &&
+                  relevantAssessments.map((a) => (
+                    <Th key={a.id} isNumeric color="white">
+                      {a.title}
+                    </Th>
+                  ))}
+                {displayResult && showExamResult && (
                   <Th isNumeric color="white">
                     Exam
                   </Th>
                 )}
-                <Th isNumeric color="white">
-                  Total
-                </Th>
-                <Th color="white">Grade</Th>
+                {displayResult && (
+                  <Th isNumeric color="white">
+                    Total
+                  </Th>
+                )}
+                {displaySubjectGrade && <Th color="white">Grade</Th>}
                 {!hidePosition && (
                   <Th isNumeric color="white">
                     Pos
                   </Th>
                 )}
-                <Th isNumeric color="white">
-                  Avg
-                </Th>
-                <Th color="white" borderTopRightRadius="md">
-                  Remark
-                </Th>
+                {displayResult && (
+                  <Th isNumeric color="white">
+                    Avg
+                  </Th>
+                )}
+                {displaySubjectComment && (
+                  <Th color="white" borderTopRightRadius="md">
+                    Subject Comment
+                  </Th>
+                )}
               </Tr>
             </Thead>
             <Tbody>
@@ -283,29 +336,38 @@ export default function Template8(props: ResultProps) {
                 return (
                   <Tr key={result.id}>
                     <Td fontWeight="medium">{result.course?.title}</Td>
-                    {relevantAssessments.map((a) => (
-                      <Td key={a.id} isNumeric>
-                        {ResultUtil.getAssessmentValue(result, a, '-')}
+                    {displayResult &&
+                      relevantAssessments.map((a) => (
+                        <Td key={a.id} isNumeric>
+                          {ResultUtil.getAssessmentValue(result, a, '-')}
+                        </Td>
+                      ))}
+                    {displayResult && showExamResult && (
+                      <Td isNumeric>{result.exam}</Td>
+                    )}
+                    {displayResult && (
+                      <Td isNumeric fontWeight="bold">
+                        {result.result}
                       </Td>
-                    ))}
-                    {showExamResult && <Td isNumeric>{result.exam}</Td>}
-                    <Td isNumeric fontWeight="bold">
-                      {result.result}
-                    </Td>
-                    <Td>
-                      <Badge colorScheme={ResultUtil.getGradeColor(grade)}>
-                        {grade}
-                      </Badge>
-                    </Td>
+                    )}
+                    {displaySubjectGrade && (
+                      <Td>
+                        <Badge colorScheme={ResultUtil.getGradeColor(grade)}>
+                          {grade}
+                        </Badge>
+                      </Td>
+                    )}
                     {!hidePosition && (
                       <Td isNumeric>
                         {ResultUtil.formatPosition(result.position)}
                       </Td>
                     )}
-                    <Td isNumeric color="gray.500">
-                      {courseResultInfoData[result.course_id]?.average ?? '-'}
-                    </Td>
-                    <Td fontSize="xs">{remark}</Td>
+                    {displayResult && (
+                      <Td isNumeric color="gray.500">
+                        {courseResultInfoData[result.course_id]?.average ?? '-'}
+                      </Td>
+                    )}
+                    {displaySubjectComment && <Td fontSize="xs">{remark}</Td>}
                   </Tr>
                 );
               })}

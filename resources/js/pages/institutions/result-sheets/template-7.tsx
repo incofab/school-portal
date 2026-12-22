@@ -43,7 +43,19 @@ export default function Template7(props: ResultProps) {
     showExamResult,
   } = props;
   const { currentInstitution, stamp } = useSharedProps();
-  const { hidePosition, showGrade } = useResultSetting();
+  const {
+    hidePosition,
+    shouldDisplayHeaderDetail,
+    displayClassPosition,
+    displayGrade,
+    displaySchoolLogo,
+    displayTerm,
+    displaySession,
+    displayResult,
+    displaySubjectGrade,
+    displaySubjectComment,
+    displayTotaling,
+  } = useResultSetting();
   const titles = ResultUtil.getClassificationGroupTitles(classification);
   const nextTermResumptionDate =
     classResultInfo.next_term_resumption_date ??
@@ -66,6 +78,27 @@ export default function Template7(props: ResultProps) {
       value: startCase(termResult.term),
     },
     { label: 'Session', value: academicSession.title },
+    { label: 'Height', value: termResult.height },
+    { label: 'Weight', value: termResult.weight },
+    ...(displayClassPosition
+      ? [
+          {
+            label: 'Position',
+            value: ResultUtil.formatPosition(termResult.position),
+          },
+        ]
+      : []),
+    ...(displayGrade
+      ? [
+          {
+            label: 'Overall Grade',
+            value: ResultUtil.getGrade(
+              termResult.average,
+              resultCommentTemplate
+            ).grade,
+          },
+        ]
+      : []),
     ...(termDetail?.start_date
       ? [
           {
@@ -86,47 +119,64 @@ export default function Template7(props: ResultProps) {
 
   const resultTableHeaders: TableHeader<CourseResult>[] = [
     { label: 'Subject', value: 'course.title' },
-    ...relevantAssessments.map((a: Assessment) => ({
-      label: a.title,
-      render: (cr: CourseResult) =>
-        String(ResultUtil.getAssessmentValue(cr, a, '')),
-    })),
-    ...(showExamResult ? [{ label: 'Exam', value: 'exam' }] : []),
-    { label: 'Total', value: 'result' },
-    {
-      label: 'Grade',
-      render: (cr: CourseResult) =>
-        ResultUtil.getGrade(cr.result, resultCommentTemplate).grade,
-    },
-    ...(hidePosition
-      ? []
-      : [
+    ...(displayResult
+      ? relevantAssessments.map((a: Assessment) => ({
+          label: a.title,
+          render: (cr: CourseResult) =>
+            String(ResultUtil.getAssessmentValue(cr, a, '')),
+        }))
+      : []),
+    ...(displayResult && showExamResult
+      ? [{ label: 'Exam', value: 'exam' }]
+      : []),
+    ...(displayTotaling ? [{ label: 'Total', value: 'result' }] : []),
+    ...(displaySubjectGrade
+      ? [
+          {
+            label: 'Grade',
+            render: (cr: CourseResult) =>
+              ResultUtil.getGrade(cr.result, resultCommentTemplate).grade,
+          },
+        ]
+      : []),
+    ...(!hidePosition
+      ? [
           {
             label: 'Position',
             render: (cr: CourseResult) =>
               ResultUtil.formatPosition(cr.position),
           },
-        ]),
-    {
-      label: 'Average',
-      render: (cr: CourseResult) =>
-        String(courseResultInfoData[cr.course_id]?.average ?? ''),
-    },
-    {
-      label: 'Highest',
-      render: (cr: CourseResult) =>
-        String(courseResultInfoData[cr.course_id]?.max_score ?? ''),
-    },
-    {
-      label: 'Lowest',
-      render: (cr: CourseResult) =>
-        String(courseResultInfoData[cr.course_id]?.min_score ?? ''),
-    },
-    {
-      label: 'Remark',
-      render: (cr: CourseResult) =>
-        ResultUtil.getGrade(cr.result, resultCommentTemplate).remark ?? '',
-    },
+        ]
+      : []),
+    ...(displayTotaling
+      ? [
+          {
+            label: 'Average',
+            render: (cr: CourseResult) =>
+              String(courseResultInfoData[cr.course_id]?.average ?? ''),
+          },
+          {
+            label: 'Highest',
+            render: (cr: CourseResult) =>
+              String(courseResultInfoData[cr.course_id]?.max_score ?? ''),
+          },
+          {
+            label: 'Lowest',
+            render: (cr: CourseResult) =>
+              String(courseResultInfoData[cr.course_id]?.min_score ?? ''),
+          },
+        ]
+      : []),
+    ...(displaySubjectComment
+      ? [
+          {
+            label: 'Remark',
+            render: (cr: CourseResult) =>
+              ResultUtil.getGrade(cr.result, resultCommentTemplate).remark ??
+              '',
+          },
+        ]
+      : []),
   ];
 
   const principalComment = ResultUtil.getPrincipalsComment(
@@ -151,11 +201,13 @@ export default function Template7(props: ResultProps) {
         mb={5}
       >
         <Flex justify="space-between" align="center">
-          <Avatar
-            size="xl"
-            name="School Logo"
-            src={currentInstitution.photo ?? ImagePaths.default_school_logo}
-          />
+          {displaySchoolLogo && (
+            <Avatar
+              size="xl"
+              name="School Logo"
+              src={currentInstitution.photo ?? ImagePaths.default_school_logo}
+            />
+          )}
           <VStack spacing={0}>
             <Text fontSize="2xl" fontWeight="bold">
               {currentInstitution.name}
@@ -179,8 +231,9 @@ export default function Template7(props: ResultProps) {
           mt={3}
           textTransform="uppercase"
         >
-          {startCase(termResult.term)} Term Report Sheet -{' '}
-          {academicSession.title}
+          {displayTerm && `${startCase(termResult.term)} Term Report Sheet`}
+          {displayTerm && displaySession && ' - '}
+          {displaySession && academicSession.title}
         </Text>
       </Div>
     );
@@ -191,11 +244,13 @@ export default function Template7(props: ResultProps) {
       <Div mx="auto" width="900px" px={3} position="relative" id="result-sheet">
         <Header />
         <Wrap spacing={3} mb={4}>
-          {resultSummary.map((item) => (
-            <WrapItem key={item.label} flex={1}>
-              <LabelText label={item.label} text={item.value} />
-            </WrapItem>
-          ))}
+          {resultSummary
+            .filter((item) => shouldDisplayHeaderDetail(item.label))
+            .map((item) => (
+              <WrapItem key={item.label} flex={1}>
+                <LabelText label={item.label} text={item.value} />
+              </WrapItem>
+            ))}
         </Wrap>
         <Div className="table-container">
           <DataTable

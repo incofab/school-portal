@@ -151,6 +151,57 @@ class SaveInstitutionSetting
             ResultSheetType::FullTerm->value
           )
         ],
+        ...collect([
+          ResultSettingType::TemplateFirstTerm,
+          ResultSettingType::TemplateSecondTerm,
+          ResultSettingType::TemplateThirdTerm,
+          ResultSettingType::TemplateMidTerm
+        ])
+          ->mapWithKeys(
+            fn($key) => [
+              'value.' . $key->value => [
+                'nullable',
+                Rule::exists('result_sheet_templates', 'slug')->where(
+                  'result_type',
+                  ResultSheetType::FullTerm->value
+                )
+              ]
+            ]
+          )
+          ->all(),
+        'value.' . ResultSettingType::TemplateSession->value => [
+          'nullable',
+          Rule::exists('result_sheet_templates', 'slug')->where(
+            'result_type',
+            ResultSheetType::Session->value
+          )
+        ],
+        ...collect([
+          ResultSettingType::DisplayResult,
+          ResultSettingType::DisplayGrade,
+          ResultSettingType::DisplaySubjectPosition,
+          ResultSettingType::DisplayClassPosition,
+          ResultSettingType::DisplayHeight,
+          ResultSettingType::DisplayTotaling,
+          ResultSettingType::DisplayStudentCount,
+          ResultSettingType::DisplaySubjectGrade,
+          ResultSettingType::DisplaySubjectComment,
+          ResultSettingType::DisplayStudentName,
+          ResultSettingType::DisplayStudentId,
+          ResultSettingType::DisplayClass,
+          ResultSettingType::DisplaySession,
+          ResultSettingType::DisplayTerm,
+          ResultSettingType::DisplaySchoolLogo
+        ])
+          ->mapWithKeys(
+            fn($key) => ['value.' . $key->value => ['nullable', 'boolean']]
+          )
+          ->all(),
+        'value.' . ResultSettingType::AccentColor->value => [
+          'nullable',
+          'string',
+          'regex:/^#[0-9A-Fa-f]{6}$/'
+        ],
         'value.' . ResultSettingType::UseSessionResultAsThirdTerm->value => [
           'nullable',
           'boolean'

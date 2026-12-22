@@ -42,7 +42,23 @@ export default function Template2(props: ResultProps) {
     assessments,
   } = props;
   const { currentInstitution } = useSharedProps();
-  const { hidePosition, showGrade } = useResultSetting();
+  const {
+    hidePosition,
+    displayGrade,
+    displayResult,
+    displaySubjectGrade,
+    displaySubjectComment,
+    displayTotaling,
+    displayClassPosition,
+    displayStudentCount,
+    displayStudentName,
+    displayStudentId,
+    displayClass,
+    displaySession,
+    displayTerm,
+    displayHeight,
+    displaySchoolLogo,
+  } = useResultSetting();
   const titles = ResultUtil.getClassificationGroupTitles(classification);
   function VerticalText({ text }: { text: string }) {
     return <Text className="vertical-header">{text}</Text>;
@@ -104,7 +120,7 @@ export default function Template2(props: ResultProps) {
       <Div mx={'auto'} width={'900px'} px={3} id="result-sheet">
         <VStack align={'stretch'}>
           <HStack background={'#FAFAFA'} p={2}>
-            <SchoolLogo />
+            {displaySchoolLogo && <SchoolLogo />}
             <VStack
               spacing={0}
               align={'stretch'}
@@ -156,9 +172,11 @@ export default function Template2(props: ResultProps) {
                   fontWeight={'semibold'}
                 >
                   {/* {ResultUtil.getClassSection(classification.title)} */}
-                  {academicSession?.title} -{' '}
-                  {termResult.for_mid_term ? 'Mid ' : ''}
-                  {startCase(termResult.term)} Term Result
+                  {displaySession && `${academicSession?.title} - `}
+                  {displayTerm &&
+                    `${termResult.for_mid_term ? 'Mid ' : ''}${startCase(
+                      termResult.term
+                    )} Term Result`}
                 </Text>
               </Div>
             </VStack>
@@ -166,29 +184,48 @@ export default function Template2(props: ResultProps) {
           </HStack>
           <Div>
             <Flex flexDirection={'row'} justifyContent={'space-between'}>
-              <LabelText
-                labelProps={{ fontWeight: 'semibold' }}
-                label="Name"
-                text={student?.user?.full_name}
-              />
-              <LabelText
-                labelProps={{ fontWeight: 'semibold' }}
-                label="Class"
-                text={classification.title}
-              />
+              {displayStudentName && (
+                <LabelText
+                  labelProps={{ fontWeight: 'semibold' }}
+                  label="Name"
+                  text={student?.user?.full_name}
+                />
+              )}
+              {displayClass && (
+                <LabelText
+                  labelProps={{ fontWeight: 'semibold' }}
+                  label="Class"
+                  text={classification.title}
+                />
+              )}
+              {displayStudentId && (
+                <LabelText
+                  labelProps={{ fontWeight: 'semibold' }}
+                  label={`${titles.student} ID`}
+                  text={student.code}
+                />
+              )}
             </Flex>
             <Flex mt={1} flexDirection={'row'} justifyContent={'space-between'}>
-              <LabelText
-                labelProps={{ fontWeight: 'semibold' }}
-                label={`No of ${titles.students} in Class`}
-                text={classResultInfo.num_of_students}
-              />
+              {displayStudentCount && (
+                <LabelText
+                  labelProps={{ fontWeight: 'semibold' }}
+                  label={`No of ${titles.students} in Class`}
+                  text={classResultInfo.num_of_students}
+                />
+              )}
               <LabelText
                 labelProps={{ fontWeight: 'semibold' }}
                 label="Gender"
                 text={student.user?.gender}
               />
             </Flex>
+            {displayHeight && (
+              <Flex mt={1} justifyContent="space-between">
+                <LabelText label="Height" text={termResult.height} />
+                <LabelText label="Weight" text={termResult.weight} />
+              </Flex>
+            )}
             <Flex mt={1} flexDirection={'row'} justifyContent={'space-between'}>
               <ClosingDate resultProps={props} />
               <NextTermDate resultProps={props} />
@@ -200,12 +237,13 @@ export default function Template2(props: ResultProps) {
                 <thead style={{ background: 'red.800', color: '#3f3f3f' }}>
                   <tr>
                     <th>Subject</th>
-                    <th>CA</th>
-                    {showExamResult && <th>Exam</th>}
-                    <th>Total</th>
-                    <th>Grade</th>
+                    {displayResult && <th>CA</th>}
+                    {displayResult && showExamResult && <th>Exam</th>}
+                    {displayTotaling && <th>Total</th>}
+                    {displaySubjectGrade && <th>Grade</th>}
                     {/* <th>Highest/Lowest</th> */}
-                    <th>{hidePosition ? 'Remark' : 'Subject Position'}</th>
+                    {!hidePosition && <th>Subject Position</th>}
+                    {displaySubjectComment && <th>Subject Comment</th>}
                   </tr>
                 </thead>
                 <tbody>
@@ -230,25 +268,33 @@ export default function Template2(props: ResultProps) {
                         >
                           {courseResult.course?.title}
                         </td>
-                        <td>{getAssessmentScore(courseResult)}</td>
-                        {showExamResult && <td>{courseResult.exam}</td>}
-                        <td>{courseResult.result}</td>
-                        <td>{grade}</td>
+                        {displayResult && (
+                          <td>{getAssessmentScore(courseResult)}</td>
+                        )}
+                        {displayResult && showExamResult && (
+                          <td>{courseResult.exam}</td>
+                        )}
+                        {displayTotaling && <td>{courseResult.result}</td>}
+                        {displaySubjectGrade && <td>{grade}</td>}
                         {/* <td>
                           {roundNumber(highest, 0)} / {roundNumber(lowest, 0)}
                         </td> */}
-                        <td>{hidePosition ? remark : courseResult.position}</td>
+                        {!hidePosition && <td>{courseResult.position}</td>}
+                        {displaySubjectComment && <td>{remark}</td>}
                       </tr>
                     );
                   })}
-                  <tr>
-                    <td>Total</td>
-                    {showExamResult && <td></td>}
-                    <td></td>
-                    <td>{termResult.total_score}</td>
-                    <td></td>
-                    <td></td>
-                  </tr>
+                  {displayTotaling && (
+                    <tr>
+                      <td>Total</td>
+                      {displayResult && <td></td>}
+                      {displayResult && showExamResult && <td></td>}
+                      {displayTotaling && <td>{termResult.total_score}</td>}
+                      {displaySubjectGrade && <td></td>}
+                      {!hidePosition && <td></td>}
+                      {displaySubjectComment && <td></td>}
+                    </tr>
+                  )}
                 </tbody>
               </table>
             </div>
@@ -258,32 +304,39 @@ export default function Template2(props: ResultProps) {
           </div>
           <Spacer height={'10px'} />
           <HStack justifyContent={'space-between'}>
-            {hidePosition ? (
-              <></>
-            ) : (
+            {displayClassPosition && (
               <>
                 <LabelText
                   labelProps={{ fontWeight: 'semibold' }}
                   label="Position"
-                  text={
-                    showGrade
-                      ? ResultUtil.getGrade(
-                          termResult.average,
-                          resultCommentTemplate
-                        ).grade
-                      : termResult.position
-                  }
+                  text={termResult.position}
                 />
-                {!showGrade && (
+                {displayClassPosition && (
                   <LabelText
                     labelProps={{ fontWeight: 'semibold' }}
                     label="Stream Position"
                     text={termResult.class_group_position}
                   />
                 )}
+              </>
+            )}
+            {displayGrade && (
+              <>
+                <LabelText
+                  label="Overall Grade"
+                  text={
+                    ResultUtil.getGrade(
+                      termResult.average,
+                      resultCommentTemplate
+                    ).grade
+                  }
+                />
                 <LabelText
                   labelProps={{ fontWeight: 'semibold' }}
-                  textProps={{ fontWeight: 'bold', textTransform: 'uppercase' }}
+                  textProps={{
+                    fontWeight: 'bold',
+                    textTransform: 'uppercase',
+                  }}
                   label="Overall Result"
                   text={
                     ResultUtil.getGrade(
@@ -295,13 +348,14 @@ export default function Template2(props: ResultProps) {
               </>
             )}
           </HStack>
-          <HStack>
-            <LabelText
-              labelProps={{ fontWeight: 'semibold' }}
-              label="Overall Score"
-              text={termResult.total_score}
-            />
-            {/* <Spacer />
+          {displayTotaling && (
+            <HStack>
+              <LabelText
+                labelProps={{ fontWeight: 'semibold' }}
+                label="Overall Score"
+                text={termResult.total_score}
+              />
+              {/* <Spacer />
             <LabelText
               labelProps={{ fontWeight: 'semibold' }}
               label="Obtainable"
@@ -313,13 +367,14 @@ export default function Template2(props: ResultProps) {
               label="Obtained"
               text={classResultInfo.max_score}
             /> */}
-            <Spacer />
-            <LabelText
-              labelProps={{ fontWeight: 'semibold' }}
-              label="Average"
-              text={roundNumber(termResult.average)}
-            />
-          </HStack>
+              <Spacer />
+              <LabelText
+                labelProps={{ fontWeight: 'semibold' }}
+                label="Average"
+                text={roundNumber(termResult.average)}
+              />
+            </HStack>
+          )}
           <Spacer height={'5px'} />
           <HStack>
             {learningEvaluations.length > 0 && (
@@ -330,18 +385,20 @@ export default function Template2(props: ResultProps) {
                 />
               </Div>
             )}
-            <Div flex={1}>
-              <table className="result-analysis-table">
-                <tbody>
-                  {resultDetail.map(({ label, value }) => (
-                    <tr key={'result analysis' + label}>
-                      <td style={{ width: '250px' }}>{label}</td>
-                      <td>{roundNumber(value)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </Div>
+            {displayTotaling && (
+              <Div flex={1}>
+                <table className="result-analysis-table">
+                  <tbody>
+                    {resultDetail.map(({ label, value }) => (
+                      <tr key={'result analysis' + label}>
+                        <td style={{ width: '250px' }}>{label}</td>
+                        <td>{roundNumber(value)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </Div>
+            )}
           </HStack>
           {teacherComment && (
             <>

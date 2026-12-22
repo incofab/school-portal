@@ -45,7 +45,17 @@ export default function Template5(props: ResultProps) {
     showExamResult,
   } = props;
   const { currentInstitution, stamp } = useSharedProps();
-  const { hidePosition, showGrade } = useResultSetting();
+  const {
+    hidePosition,
+    shouldDisplayHeaderDetail,
+    displayClassPosition,
+    displayGrade,
+    displayResult,
+    displaySubjectGrade,
+    displaySubjectComment,
+    displayTotaling,
+    displaySchoolLogo,
+  } = useResultSetting();
   const titles = ResultUtil.getClassificationGroupTitles(classification);
   const nextTermResumptionDate =
     classResultInfo.next_term_resumption_date ??
@@ -64,17 +74,25 @@ export default function Template5(props: ResultProps) {
       value: classResultInfo.num_of_students,
     },
     { label: 'Average Score', value: termResult.average },
-    ...(hidePosition
-      ? []
-      : [
+    ...(displayClassPosition
+      ? [
           {
             label: 'Position in Class',
-            value: showGrade
-              ? ResultUtil.getGrade(termResult.average, resultCommentTemplate)
-                  .grade
-              : ResultUtil.formatPosition(termResult.position),
+            value: ResultUtil.formatPosition(termResult.position),
           },
-        ]),
+        ]
+      : []),
+    ...(displayGrade
+      ? [
+          {
+            label: 'Overall Grade',
+            value: ResultUtil.getGrade(
+              termResult.average,
+              resultCommentTemplate
+            ).grade,
+          },
+        ]
+      : []),
     ...(termDetail?.end_date
       ? [{ label: 'Closing Date', value: formatAsDate(termDetail.end_date) }]
       : []),
@@ -86,6 +104,8 @@ export default function Template5(props: ResultProps) {
     },
     { label: 'Session', value: academicSession.title },
     { label: 'Portal Id', value: student.code },
+    { label: 'Height', value: termResult.height },
+    { label: 'Weight', value: termResult.weight },
     ...(nextTermResumptionDate
       ? [
           {
@@ -127,16 +147,15 @@ export default function Template5(props: ResultProps) {
   );
 
   const resultTableHeaders: TableHeader<CourseResult>[] = [
-    {
-      label: 'Subject',
-      value: 'course.title',
-    },
-    ...relevantAssessments.map((assessment) => ({
-      label: assessment.title,
-      render: (courseResult: CourseResult) =>
-        String(ResultUtil.getAssessmentValue(courseResult, assessment, '')),
-    })),
-    ...(showExamResult
+    { label: 'Subject', value: 'course.title' },
+    ...(displayResult
+      ? relevantAssessments.map((assessment) => ({
+          label: assessment.title,
+          render: (courseResult: CourseResult) =>
+            String(ResultUtil.getAssessmentValue(courseResult, assessment, '')),
+        }))
+      : []),
+    ...(displayResult && showExamResult
       ? [
           {
             label: 'Exam',
@@ -144,17 +163,26 @@ export default function Template5(props: ResultProps) {
           },
         ]
       : []),
-    {
-      label: 'Tot.',
-      value: 'result',
-    },
-    {
-      label: 'Grade',
-      render: (courseResult) =>
-        String(
-          ResultUtil.getGrade(courseResult.result, resultCommentTemplate).grade
-        ),
-    },
+    ...(displayTotaling
+      ? [
+          {
+            label: 'Tot.',
+            value: 'result',
+          },
+        ]
+      : []),
+    ...(displaySubjectGrade
+      ? [
+          {
+            label: 'Grade',
+            render: (courseResult: CourseResult) =>
+              String(
+                ResultUtil.getGrade(courseResult.result, resultCommentTemplate)
+                  .grade
+              ),
+          },
+        ]
+      : []),
     ...(hidePosition
       ? []
       : [
@@ -164,39 +192,51 @@ export default function Template5(props: ResultProps) {
               ResultUtil.formatPosition(courseResult.position),
           },
         ]),
-    {
-      label: 'Avg',
-      render: (courseResult) =>
-        String(courseResultInfoData[courseResult.course_id]?.average),
-    },
-    ...(classResultInfo.term == TermType.Third
+    ...(displayTotaling
       ? [
           {
-            label: 'Cumm. Avg',
+            label: 'Avg',
             render: (courseResult: CourseResult) =>
-              subjectCumulativeAverages[courseResult.course_id] === undefined
-                ? ''
-                : String(subjectCumulativeAverages[courseResult.course_id]),
+              String(courseResultInfoData[courseResult.course_id]?.average),
+          },
+          ...(classResultInfo.term == TermType.Third
+            ? [
+                {
+                  label: 'Cumm. Avg',
+                  render: (courseResult: CourseResult) =>
+                    subjectCumulativeAverages[courseResult.course_id] ===
+                    undefined
+                      ? ''
+                      : String(
+                          subjectCumulativeAverages[courseResult.course_id]
+                        ),
+                },
+              ]
+            : []),
+          {
+            label: 'Highest',
+            render: (courseResult: CourseResult) =>
+              String(courseResultInfoData[courseResult.course_id]?.max_score),
+          },
+          {
+            label: 'Lowest',
+            render: (courseResult: CourseResult) =>
+              String(courseResultInfoData[courseResult.course_id]?.min_score),
           },
         ]
       : []),
-    {
-      label: 'Highest',
-      render: (courseResult) =>
-        String(courseResultInfoData[courseResult.course_id]?.max_score),
-    },
-    {
-      label: 'Lowest',
-      render: (courseResult) =>
-        String(courseResultInfoData[courseResult.course_id]?.min_score),
-    },
-    {
-      label: 'Remark',
-      render: (courseResult) =>
-        String(
-          ResultUtil.getGrade(courseResult.result, resultCommentTemplate).remark
-        ),
-    },
+    ...(displaySubjectComment
+      ? [
+          {
+            label: 'Remark',
+            render: (courseResult: CourseResult) =>
+              String(
+                ResultUtil.getGrade(courseResult.result, resultCommentTemplate)
+                  .remark
+              ),
+          },
+        ]
+      : []),
   ];
   function Header() {
     return (
@@ -218,7 +258,7 @@ export default function Template5(props: ResultProps) {
           width={'100%'}
           justifyContent={'space-between'}
         >
-          <SchoolLogo />
+          {displaySchoolLogo && <SchoolLogo />}
           <Div mt={5} width={'full'}>
             <Text as={'span'} whiteSpace={'nowrap'}>
               Postal Address:
@@ -253,22 +293,26 @@ export default function Template5(props: ResultProps) {
           fontSize={'lg'}
         >
           <VStack spacing={1} align={'left'} fontSize={'16px'}>
-            {resultSummary1.map((item) => (
-              <LabelText
-                label={item.label}
-                text={item.value}
-                key={'summary1' + item.label}
-              />
-            ))}
+            {resultSummary1
+              .filter((item) => shouldDisplayHeaderDetail(item.label))
+              .map((item) => (
+                <LabelText
+                  label={item.label}
+                  text={item.value}
+                  key={'summary1' + item.label}
+                />
+              ))}
           </VStack>
           <VStack spacing={1} align={'left'} fontSize={'16px'}>
-            {resultSummary2.map((item) => (
-              <LabelText
-                label={item.label}
-                text={item.value}
-                key={'summary2' + item.label}
-              />
-            ))}
+            {resultSummary2
+              .filter((item) => shouldDisplayHeaderDetail(item.label))
+              .map((item) => (
+                <LabelText
+                  label={item.label}
+                  text={item.value}
+                  key={'summary2' + item.label}
+                />
+              ))}
           </VStack>
         </Flex>
         <Text

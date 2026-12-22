@@ -44,7 +44,17 @@ export default function Template9(props: ResultProps) {
     showExamResult,
   } = props;
   const { currentInstitution, stamp } = useSharedProps();
-  const { hidePosition, showGrade } = useResultSetting();
+  const {
+    shouldDisplayHeaderDetail,
+    displayResult,
+    displayTotaling,
+    displaySubjectPosition,
+    displaySubjectGrade,
+    displaySubjectComment,
+    displayClassPosition,
+    displayGrade,
+    displaySchoolLogo,
+  } = useResultSetting();
   const titles = ResultUtil.getClassificationGroupTitles(classification);
   const watermarkLogo =
     currentInstitution.photo ?? ImagePaths.default_school_logo;
@@ -173,6 +183,8 @@ export default function Template9(props: ResultProps) {
     { label: 'Class', value: classification.title },
     { label: 'Session', value: academicSession.title },
     { label: 'Term', value: `${startCase(termResult.term)} Term` },
+    { label: 'Height', value: termResult.height },
+    { label: 'Weight', value: termResult.weight },
     {
       label: `No of ${titles.students} in Class`,
       value: classResultInfo.num_of_students,
@@ -206,17 +218,21 @@ export default function Template9(props: ResultProps) {
         position="relative"
         style={sheetBackgroundStyle}
       >
-        <Img
-          src={watermarkLogo}
-          alt=""
-          aria-hidden="true"
-          className="template-9-watermark"
-        />
-        <Div className="template-9-watermark-grid" aria-hidden="true">
-          {Array.from({ length: 8 }).map((_, index) => (
-            <Img key={index} src={watermarkLogo} alt="" />
-          ))}
-        </Div>
+        {displaySchoolLogo && (
+          <>
+            <Img
+              src={watermarkLogo}
+              alt=""
+              aria-hidden="true"
+              className="template-9-watermark"
+            />
+            <Div className="template-9-watermark-grid" aria-hidden="true">
+              {Array.from({ length: 8 }).map((_, index) => (
+                <Img key={index} src={watermarkLogo} alt="" />
+              ))}
+            </Div>
+          </>
+        )}
         <Div className="template-9-school-watermark-text" aria-hidden="true">
           {Array.from({ length: 12 }).map((_, index) => (
             <Text as="span" key={index}>
@@ -226,12 +242,14 @@ export default function Template9(props: ResultProps) {
         </Div>
         <Div className="template-9-content">
           <HStack className="template-9-header" align="center" spacing={5}>
-            <Avatar
-              size="2xl"
-              name="Institution logo"
-              src={currentInstitution.photo ?? ImagePaths.default_school_logo}
-              className="template-9-logo"
-            />
+            {displaySchoolLogo && (
+              <Avatar
+                size="2xl"
+                name="Institution logo"
+                src={currentInstitution.photo ?? ImagePaths.default_school_logo}
+                className="template-9-logo"
+              />
+            )}
             <VStack flex={1} spacing={1} textAlign="center">
               <Text className="template-9-school-name">
                 {currentInstitution.name}
@@ -256,13 +274,15 @@ export default function Template9(props: ResultProps) {
           </HStack>
 
           <SimpleGrid columns={3} spacing={2} mb={3}>
-            {resultSummary.map((item) => (
-              <LabelText
-                key={item.label}
-                label={item.label}
-                text={item.value ?? '-'}
-              />
-            ))}
+            {resultSummary
+              .filter((item) => shouldDisplayHeaderDetail(item.label))
+              .map((item) => (
+                <LabelText
+                  key={item.label}
+                  label={item.label}
+                  text={item.value ?? '-'}
+                />
+              ))}
           </SimpleGrid>
 
           <Div className="table-container">
@@ -270,52 +290,70 @@ export default function Template9(props: ResultProps) {
               <thead>
                 <tr>
                   <th>Subject</th>
-                  <th>
-                    3rd Term
-                    <br />
-                    CA&nbsp;({score(assessmentMax)}%)
-                  </th>
-                  <th>
-                    3rd Term
-                    <br />
-                    Exam&nbsp;({score(examMax)}%)
-                  </th>
-                  <th>
-                    3rd Term
-                    <br />
-                    &nbsp;({TOTAL_SCORE_MAX}%)
-                  </th>
-                  <th>
-                    2nd Term
-                    <br />
-                    &nbsp;({TOTAL_SCORE_MAX}%)
-                  </th>
-                  <th>
-                    1st Term
-                    <br />
-                    &nbsp;({TOTAL_SCORE_MAX}%)
-                  </th>
-                  <th>Pos</th>
-                  <th>
-                    Annual
-                    <br />
-                    Average
-                  </th>
-                  <th>
-                    Remark
-                    <br />
-                    Grade
-                  </th>
+                  {displayResult && (
+                    <th>
+                      3rd Term
+                      <br />
+                      CA&nbsp;({score(assessmentMax)}%)
+                    </th>
+                  )}
+                  {displayResult && (
+                    <th>
+                      3rd Term
+                      <br />
+                      Exam&nbsp;({score(examMax)}%)
+                    </th>
+                  )}
+                  {displayTotaling && (
+                    <th>
+                      3rd Term
+                      <br />
+                      &nbsp;({TOTAL_SCORE_MAX}%)
+                    </th>
+                  )}
+                  {displayTotaling && (
+                    <th>
+                      2nd Term
+                      <br />
+                      &nbsp;({TOTAL_SCORE_MAX}%)
+                    </th>
+                  )}
+                  {displayTotaling && (
+                    <th>
+                      1st Term
+                      <br />
+                      &nbsp;({TOTAL_SCORE_MAX}%)
+                    </th>
+                  )}
+                  {displaySubjectPosition && <th>Pos</th>}
+                  {displayTotaling && (
+                    <th>
+                      Annual
+                      <br />
+                      Average
+                    </th>
+                  )}
+                  {(displaySubjectGrade || displaySubjectComment) && (
+                    <th>
+                      {displaySubjectComment && 'Subject Comment'}
+                      {displaySubjectComment && displaySubjectGrade && ' / '}
+                      {displaySubjectGrade && 'Grade'}
+                    </th>
+                  )}
                 </tr>
                 <tr className="template-9-max-row" style={{ display: 'none' }}>
                   <th></th>
-                  <th>{score(assessmentMax)}</th>
-                  <th>{examMax === undefined ? '-' : score(examMax)}</th>
-                  <th>{TOTAL_SCORE_MAX}</th>
-                  <th>{TOTAL_SCORE_MAX}</th>
-                  <th>{TOTAL_SCORE_MAX}</th>
-                  <th>{TOTAL_SCORE_MAX}</th>
-                  <th></th>
+                  {displayResult && <th>{score(assessmentMax)}</th>}
+                  {displayResult && (
+                    <th>{examMax === undefined ? '-' : score(examMax)}</th>
+                  )}
+                  {displayTotaling && <th>{TOTAL_SCORE_MAX}</th>}
+                  {displayTotaling && <th>{TOTAL_SCORE_MAX}</th>}
+                  {displayTotaling && <th>{TOTAL_SCORE_MAX}</th>}
+                  {displayTotaling && <th>{TOTAL_SCORE_MAX}</th>}
+                  {displaySubjectPosition && <th></th>}
+                  {displayTotaling && <th></th>}
+                  {(displaySubjectGrade || displaySubjectComment) && <th></th>}
                 </tr>
               </thead>
               <tbody>
@@ -337,20 +375,32 @@ export default function Template9(props: ResultProps) {
                   return (
                     <tr key={courseResult.id}>
                       <td>{courseResult.course?.title}</td>
-                      <td>{score(getAssessmentTotal(courseResult))}</td>
-                      <td>{showExamResult ? score(courseResult.exam) : '-'}</td>
-                      <td>{score(thirdTotal)}</td>
-                      <td>{score(secondTotal)}</td>
-                      <td>{score(firstTotal)}</td>
-                      <td>
-                        {ResultUtil.formatPosition(courseResult.position)}
-                      </td>
-                      <td>{score(annualAverage)}</td>
-                      <td>
-                        {annualGrade
-                          ? `${annualGrade.remark} / ${annualGrade.grade}`
-                          : '-'}
-                      </td>
+                      {displayResult && (
+                        <td>{score(getAssessmentTotal(courseResult))}</td>
+                      )}
+                      {displayResult && (
+                        <td>
+                          {showExamResult ? score(courseResult.exam) : '-'}
+                        </td>
+                      )}
+                      {displayTotaling && <td>{score(thirdTotal)}</td>}
+                      {displayTotaling && <td>{score(secondTotal)}</td>}
+                      {displayTotaling && <td>{score(firstTotal)}</td>}
+                      {displaySubjectPosition && (
+                        <td>
+                          {ResultUtil.formatPosition(courseResult.position)}
+                        </td>
+                      )}
+                      {displayTotaling && <td>{score(annualAverage)}</td>}
+                      {(displaySubjectGrade || displaySubjectComment) && (
+                        <td>
+                          {displaySubjectComment && annualGrade?.remark}
+                          {displaySubjectComment &&
+                            displaySubjectGrade &&
+                            ' / '}
+                          {displaySubjectGrade && annualGrade?.grade}
+                        </td>
+                      )}
                     </tr>
                   );
                 })}
@@ -379,20 +429,30 @@ export default function Template9(props: ResultProps) {
                */}
             </Box>
             <Spacer />
-            {!hidePosition && (
+            {(displayClassPosition || displayGrade) && (
               <Box textAlign="right">
-                <Text>
-                  <strong>{showGrade ? 'Overall Grade' : 'Position'}:</strong>{' '}
-                  {showGrade
-                    ? ResultUtil.getGrade(
+                {displayClassPosition && (
+                  <Text>
+                    <strong>Position:</strong>{' '}
+                    {ResultUtil.formatPosition(termResult.position)}
+                  </Text>
+                )}
+                {displayGrade && (
+                  <Text>
+                    <strong>Overall Grade:</strong>{' '}
+                    {
+                      ResultUtil.getGrade(
                         termResult.average,
                         resultCommentTemplate
                       ).grade
-                    : ResultUtil.formatPosition(termResult.position)}
-                </Text>
-                <Text>
-                  <strong>Class Average:</strong> {classResultInfo.average}
-                </Text>
+                    }
+                  </Text>
+                )}
+                {displayTotaling && (
+                  <Text>
+                    <strong>Class Average:</strong> {classResultInfo.average}
+                  </Text>
+                )}
               </Box>
             )}
           </HStack>

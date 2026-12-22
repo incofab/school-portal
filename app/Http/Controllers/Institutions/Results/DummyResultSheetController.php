@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Institutions\Results;
 
+use App\Enums\ResultCommentTemplateType;
 use App\Enums\ResultSheetType;
 use App\Enums\TermType;
 use App\Http\Controllers\Controller;
@@ -16,6 +17,7 @@ use App\Models\CourseResultInfo;
 use App\Models\Institution;
 use App\Models\ResultCommentTemplate;
 use App\Models\ResultSheetTemplate;
+use App\Models\SessionResult;
 use App\Models\Student;
 use App\Models\TermDetail;
 use App\Models\TermResult;
@@ -30,22 +32,31 @@ class DummyResultSheetController extends Controller
   public function __invoke(Institution $institution, Request $request)
   {
     $data = $request->validate([
-      'template' => [
-        'required',
-        Rule::exists('result_sheet_templates', 'slug')->where(
-          'result_type',
-          ResultSheetType::FullTerm->value
-        )
-      ]
+      'template' => ['required', Rule::exists('result_sheet_templates', 'slug')]
     ]);
+
+    $template = ResultSheetTemplate::query()
+      ->where('slug', $data['template'])
+      ->firstOrFail();
 
     $institution->loadMissing('institutionSettings', 'institutionGroup');
 
     $settingsHandler = SettingsHandler::makeFromInstitution($institution);
-    $term = $settingsHandler->getCurrentTerm(TermType::First->value);
-    $forMidTerm = $settingsHandler->isOnMidTerm();
     $academicSession = $this->academicSession($settingsHandler);
     $classification = $this->classification($institution);
+    if ($template->result_type === ResultSheetType::Session->value) {
+      return $this->sessionPreview(
+        $institution,
+        $template,
+        $academicSession,
+        $classification
+      );
+    }
+
+    $term =
+      $template->term ??
+      $settingsHandler->getCurrentTerm(TermType::First->value);
+    $forMidTerm = $template->result_type === ResultSheetType::MidTerm->value;
     $assessments = $this->assessments($term, $forMidTerm, $classification);
     $courses = $this->courses($institution);
     $courseResults = $this->courseResults(
@@ -142,13 +153,92 @@ class DummyResultSheetController extends Controller
       'signed_url' => null
     ];
 
-    $template = ResultSheetTemplate::query()
-      ->forResultType(ResultSheetType::FullTerm)
-      ->availableForTerm($term)
-      ->where('slug', $data['template'])
-      ->firstOrFail();
-
     return inertia($template->inertiaComponent(), $viewData);
+  }
+
+  private function sessionPreview(
+    Institution $institution,
+    ResultSheetTemplate $template,
+    AcademicSession $academicSession,
+    Classification $classification
+  ) {
+    $student = $this->student($classification);
+    $termResultDetails = [];
+    $termTotals = [];
+
+    foreach (TermType::cases() as $termType) {
+      $term = $termType->value;
+      $assessments = $this->assessments($term, false, $classification);
+      $courseResults = $this->courseResults(
+        $institution,
+        $classification,
+        $academicSession,
+        $term,
+        false,
+        $assessments,
+        $this->courses($institution)
+      );
+      $average = round($courseResults->avg('result'), 2);
+      $totalScore = round($courseResults->sum('result'), 2);
+      $termResult = $this->termResult(
+        $institution,
+        $student,
+        $classification,
+        $academicSession,
+        $term,
+        false,
+        $totalScore,
+        $average
+      );
+      $termResultDetails[$term] = [
+        'termResult' => $termResult,
+        'courseResults' => $courseResults->keyBy('course_id'),
+        'courseResultInfo' => $this->courseResultInfoData(
+          $institution,
+          $classification,
+          $academicSession,
+          $term,
+          false,
+          $courseResults
+        )
+      ];
+      $termTotals[] = $totalScore;
+    }
+
+    $sessionResult = new SessionResult([
+      'id' => 0,
+      'institution_id' => $institution->id,
+      'student_id' => $student->id,
+      'classification_id' => $classification->id,
+      'academic_session_id' => $academicSession->id,
+      'result' => round(array_sum($termTotals), 2),
+      'total_average' => round(array_sum($termTotals) / 3, 2),
+      'average' => round(
+        array_sum(
+          array_map(
+            fn(array $detail) => $detail['termResult']->average,
+            $termResultDetails
+          )
+        ) / 3,
+        2
+      ),
+      'position' => 3,
+      'grade' => 'B',
+      'remark' => 'Very Good'
+    ]);
+    $sessionResult->setRelation('student', $student);
+    $sessionResult->setRelation('classification', $classification);
+    $sessionResult->setRelation('academicSession', $academicSession);
+    $sessionResult->setAttribute('academic_session', $academicSession);
+
+    return inertia($template->inertiaComponent(), [
+      'sessionResult' => $sessionResult,
+      'termResultDetails' => $termResultDetails,
+      'resultCommentTemplate' => ResultCommentTemplate::getTemplate(
+        $classification,
+        type: ResultCommentTemplateType::SessionResult
+      )
+    ]);
   }
 
   private function academicSession(

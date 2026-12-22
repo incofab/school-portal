@@ -157,7 +157,12 @@ class ViewResultSheetController extends Controller
           ->availableForTerm($term);
       })
       ->value('result_template');
-    $templateSlug = $divisionTemplateSlug ?? $setting->getResultTemplate($term);
+    $templateSlug =
+      $divisionTemplateSlug ??
+      $setting->getResultTemplate(
+        $term,
+        (bool) ($viewData['termResult']['for_mid_term'] ?? false)
+      );
     $template = ResultSheetTemplate::query()
       ->forResultType(ResultSheetType::FullTerm)
       ->availableForTerm($term)
@@ -169,8 +174,10 @@ class ViewResultSheetController extends Controller
 
   private function displaySessionResult(array $viewData)
   {
+    $templateSlug = SettingsHandler::makeFromRoute()->getSessionResultTemplate();
     $template = ResultSheetTemplate::query()
       ->forResultType(ResultSheetType::Session)
+      ->when($templateSlug, fn($query) => $query->where('slug', $templateSlug))
       ->orderBy('id')
       ->firstOrFail();
 

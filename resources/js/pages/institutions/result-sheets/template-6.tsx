@@ -44,7 +44,19 @@ export default function Template6(props: ResultProps) {
     showExamResult,
   } = props;
   const { currentInstitution, stamp } = useSharedProps();
-  const { hidePosition, showGrade } = useResultSetting();
+  const {
+    hidePosition,
+    shouldDisplayHeaderDetail,
+    displayResult,
+    displaySubjectGrade,
+    displaySubjectComment,
+    displayTotaling,
+    displayClassPosition,
+    displayGrade,
+    displaySchoolLogo,
+    displayTerm,
+    displaySession,
+  } = useResultSetting();
   const titles = ResultUtil.getClassificationGroupTitles(classification);
   const nextTermResumptionDate =
     classResultInfo.next_term_resumption_date ??
@@ -62,17 +74,25 @@ export default function Template6(props: ResultProps) {
       value: classResultInfo.num_of_students,
     },
     // { label: 'Average Score', value: termResult.average },
-    ...(hidePosition
-      ? []
-      : [
+    ...(displayClassPosition
+      ? [
           {
             label: 'Position in Class',
-            value: showGrade
-              ? ResultUtil.getGrade(termResult.average, resultCommentTemplate)
-                  .grade
-              : ResultUtil.formatPosition(termResult.position),
+            value: ResultUtil.formatPosition(termResult.position),
           },
-        ]),
+        ]
+      : []),
+    ...(displayGrade
+      ? [
+          {
+            label: 'Overall Grade',
+            value: ResultUtil.getGrade(
+              termResult.average,
+              resultCommentTemplate
+            ).grade,
+          },
+        ]
+      : []),
     {
       label: 'Term',
       value: startCase(termResult.term),
@@ -142,17 +162,23 @@ export default function Template6(props: ResultProps) {
   const resultTableHeaders: TableHeader<CourseResult>[] = [
     {
       label: 'Subject',
-      render: (row) => <Div className="cell">{row.course?.title}</Div>,
-    },
-    ...relevantAssessments.map((assessment) => ({
-      label: assessment.title,
-      render: (courseResult: CourseResult) => (
-        <Div className="cell">
-          {String(ResultUtil.getAssessmentValue(courseResult, assessment, ''))}
-        </Div>
+      render: (row: CourseResult) => (
+        <Div className="cell">{row.course?.title}</Div>
       ),
-    })),
-    ...(showExamResult
+    },
+    ...(displayResult
+      ? relevantAssessments.map((assessment) => ({
+          label: assessment.title,
+          render: (courseResult: CourseResult) => (
+            <Div className="cell">
+              {String(
+                ResultUtil.getAssessmentValue(courseResult, assessment, '')
+              )}
+            </Div>
+          ),
+        }))
+      : []),
+    ...(displayResult && showExamResult
       ? [
           {
             label: 'Exam',
@@ -163,25 +189,36 @@ export default function Template6(props: ResultProps) {
           },
         ]
       : []),
-    {
-      label: 'Total',
-      value: 'result',
-      render: (row) => <Div className="cell">{row.result}</Div>,
-    },
-    {
-      label: 'Grade',
-      render: (courseResult) => (
-        <Div className="cell">
-          {String(
-            ResultUtil.getGrade(courseResult.result, resultCommentTemplate)
-              .grade
-          )}
-        </Div>
-      ),
-    },
-    ...(hidePosition
-      ? []
-      : [
+    ...(displayTotaling
+      ? [
+          {
+            label: 'Total',
+            value: 'result',
+            render: (row: CourseResult) => (
+              <Div className="cell">{row.result}</Div>
+            ),
+          },
+        ]
+      : []),
+    ...(displaySubjectGrade
+      ? [
+          {
+            label: 'Grade',
+            render: (courseResult: CourseResult) => (
+              <Div className="cell">
+                {String(
+                  ResultUtil.getGrade(
+                    courseResult.result,
+                    resultCommentTemplate
+                  ).grade
+                )}
+              </Div>
+            ),
+          },
+        ]
+      : []),
+    ...(!hidePosition
+      ? [
           {
             label: 'Position',
             render: (courseResult: CourseResult) => (
@@ -190,26 +227,37 @@ export default function Template6(props: ResultProps) {
               </Div>
             ),
           },
-        ]),
-    {
-      label: 'Average',
-      render: (courseResult) => (
-        <Div className="cell">
-          {String(courseResultInfoData[courseResult.course_id]?.average)}
-        </Div>
-      ),
-    },
-    {
-      label: 'Remark',
-      render: (courseResult) => (
-        <Div className="cell">
-          {String(
-            ResultUtil.getGrade(courseResult.result, resultCommentTemplate)
-              .remark
-          )}
-        </Div>
-      ),
-    },
+        ]
+      : []),
+    ...(displayTotaling
+      ? [
+          {
+            label: 'Average',
+            render: (courseResult: CourseResult) => (
+              <Div className="cell">
+                {String(courseResultInfoData[courseResult.course_id]?.average)}
+              </Div>
+            ),
+          },
+        ]
+      : []),
+    ...(displaySubjectComment
+      ? [
+          {
+            label: 'Remark',
+            render: (courseResult: CourseResult) => (
+              <Div className="cell">
+                {String(
+                  ResultUtil.getGrade(
+                    courseResult.result,
+                    resultCommentTemplate
+                  ).remark
+                )}
+              </Div>
+            ),
+          },
+        ]
+      : []),
   ];
 
   function Header() {
@@ -221,11 +269,13 @@ export default function Template6(props: ResultProps) {
           width={'100%'}
           justifyContent={'space-between'}
         >
-          <Avatar
-            size={'2xl'}
-            name="Institution logo"
-            src={currentInstitution.photo ?? ImagePaths.default_school_logo}
-          />
+          {displaySchoolLogo && (
+            <Avatar
+              size={'2xl'}
+              name="Institution logo"
+              src={currentInstitution.photo ?? ImagePaths.default_school_logo}
+            />
+          )}
           <VStack
             width={'full'}
             align={'stretch'}
@@ -254,8 +304,9 @@ export default function Template6(props: ResultProps) {
               fontWeight={'bold'}
               as={'p'}
             >
-              {ucFirst(termResult.term)} Term Report Sheet |{' '}
-              {academicSession.title} Session
+              {displayTerm && `${ucFirst(termResult.term)} Term Report Sheet`}
+              {displayTerm && displaySession && ' | '}
+              {displaySession && `${academicSession.title} Session`}
             </Text>
           </VStack>
           <Avatar
@@ -267,11 +318,13 @@ export default function Template6(props: ResultProps) {
         {/* <Divider height={2} backgroundColor={'#550d98'} opacity={1} /> */}
         <Div>
           <Wrap spacing={1} align={'stretch'} fontSize={'16px'}>
-            {resultSummary1.map((item) => (
-              <WrapItem flex={1} key={'summary1' + item.label}>
-                <LocalLabelText label={item.label} text={item.value} />
-              </WrapItem>
-            ))}
+            {resultSummary1
+              .filter((item) => shouldDisplayHeaderDetail(item.label))
+              .map((item) => (
+                <WrapItem flex={1} key={'summary1' + item.label}>
+                  <LocalLabelText label={item.label} text={item.value} />
+                </WrapItem>
+              ))}
           </Wrap>
         </Div>
       </Div>

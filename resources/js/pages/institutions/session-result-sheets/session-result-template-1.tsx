@@ -7,7 +7,7 @@ import {
   SessionResult,
   TermResult,
 } from '@/types/models';
-import React, { useMemo } from 'react';
+import React, { CSSProperties, useMemo } from 'react';
 import { TermType } from '@/types/types';
 import ResultUtil, { useResultSetting } from '@/util/result-util';
 import { Div } from '@/components/semantic';
@@ -38,7 +38,19 @@ export default function SessionResultTemplate1({
   resultCommentTemplate,
 }: SessionResultProps) {
   const { currentInstitution, stamp } = useSharedProps();
-  const { hidePosition } = useResultSetting();
+  const {
+    displaySchoolLogo,
+    shouldDisplayHeaderDetail,
+    displayTerm,
+    displayResult,
+    displayTotaling,
+    displaySubjectPosition,
+    displayClassPosition,
+    displayGrade,
+    displaySubjectGrade,
+    displaySubjectComment,
+    accentColor,
+  } = useResultSetting();
 
   type TermRow = {
     courseResult: CourseResult;
@@ -109,8 +121,11 @@ export default function SessionResultTemplate1({
     return roundNumber(value, 2);
   }
 
-  function position(value?: number | null) {
-    if (hidePosition || !value) {
+  function position(
+    value?: number | null,
+    shouldDisplay = displaySubjectPosition
+  ) {
+    if (!shouldDisplay || !value) {
       return '-';
     }
     return ResultUtil.formatPosition(value);
@@ -160,6 +175,20 @@ export default function SessionResultTemplate1({
       label: 'Session',
       value: `${academicSession.title}`,
     },
+    {
+      label: 'Height',
+      value:
+        termResultDetails[TermType.Third]?.termResult.height ??
+        termResultDetails[TermType.Second]?.termResult.height ??
+        termResultDetails[TermType.First]?.termResult.height,
+    },
+    {
+      label: 'Weight',
+      value:
+        termResultDetails[TermType.Third]?.termResult.weight ??
+        termResultDetails[TermType.Second]?.termResult.weight ??
+        termResultDetails[TermType.First]?.termResult.weight,
+    },
   ];
   const performanceSummary = [
     { label: 'Total Points', value: score(sessionResult.result) },
@@ -180,6 +209,8 @@ export default function SessionResultTemplate1({
       contentId={'result-sheet'}
     >
       <Div
+        data-result-sheet
+        style={{ '--result-accent-color': accentColor } as CSSProperties}
         mx={'auto'}
         width={'900px'}
         px={3}
@@ -188,11 +219,13 @@ export default function SessionResultTemplate1({
       >
         <VStack align={'stretch'} spacing={2} className="session-result-sheet">
           <HStack background={'#FAFAFA'} p={2} className="result-sheet-header">
-            <Avatar
-              size={'2xl'}
-              name="Institution logo"
-              src={currentInstitution.photo ?? ImagePaths.default_school_logo}
-            />
+            {displaySchoolLogo && (
+              <Avatar
+                size={'2xl'}
+                name="Institution logo"
+                src={currentInstitution.photo ?? ImagePaths.default_school_logo}
+              />
+            )}
             <VStack spacing={0.5} align={'stretch'} width={'full'}>
               <Text fontSize={'2xl'} fontWeight={'bold'} textAlign={'center'}>
                 {currentInstitution.name}
@@ -219,35 +252,41 @@ export default function SessionResultTemplate1({
 
           <HStack justify={'space-between'} align={'start'} fontSize={'sm'}>
             <VStack align={'stretch'} spacing={0} flex={1}>
-              {resultSummary1.map((item) => (
-                <LabelText
-                  label={item.label}
-                  text={item.value}
-                  key={'summary1' + item.label}
-                  labelProps={{ fontWeight: 'semibold' }}
-                />
-              ))}
+              {resultSummary1
+                .filter((item) => shouldDisplayHeaderDetail(item.label))
+                .map((item) => (
+                  <LabelText
+                    label={item.label}
+                    text={item.value}
+                    key={'summary1' + item.label}
+                    labelProps={{ fontWeight: 'semibold' }}
+                  />
+                ))}
             </VStack>
             <VStack align={'stretch'} spacing={0} flex={1}>
-              {resultSummary2.map((item) => (
-                <LabelText
-                  label={item.label}
-                  text={item.value}
-                  key={'summary2' + item.label}
-                  labelProps={{ fontWeight: 'semibold' }}
-                />
-              ))}
+              {resultSummary2
+                .filter((item) => shouldDisplayHeaderDetail(item.label))
+                .map((item) => (
+                  <LabelText
+                    label={item.label}
+                    text={item.value}
+                    key={'summary2' + item.label}
+                    labelProps={{ fontWeight: 'semibold' }}
+                  />
+                ))}
             </VStack>
           </HStack>
 
           <table className="result-analysis-table session-summary-table">
             <tbody>
               <tr>
-                {performanceSummary.map((item) => (
-                  <td key={item.label}>
-                    <b>{item.label}:</b> {item.value}
-                  </td>
-                ))}
+                {performanceSummary
+                  .filter((item) => shouldDisplayHeaderDetail(item.label))
+                  .map((item) => (
+                    <td key={item.label}>
+                      <b>{item.label}:</b> {item.value}
+                    </td>
+                  ))}
               </tr>
             </tbody>
           </table>
@@ -256,32 +295,47 @@ export default function SessionResultTemplate1({
             <table className="result-table session-term-table" width={'100%'}>
               <thead>
                 <tr>
-                  <th>Term</th>
-                  <th>Total Score</th>
-                  <th>Average</th>
-                  <th>Class Position</th>
-                  {showClassGroupPosition && <th>Group Position</th>}
-                  <th>Grade</th>
+                  {displayTerm && <th>Term</th>}
+                  {displayTotaling && <th>Total Score</th>}
+                  {displayTotaling && <th>Average</th>}
+                  {displayClassPosition && <th>Class Position</th>}
+                  {displayClassPosition && showClassGroupPosition && (
+                    <th>Group Position</th>
+                  )}
+                  {displayGrade && <th>Grade</th>}
                 </tr>
               </thead>
               <tbody>
                 {availableTermResults.map(({ term, termResult }) => (
                   <tr key={term}>
-                    <td>{term} Term</td>
-                    <td>{score(termResult.total_score)}</td>
-                    <td>{score(termResult.average)}</td>
-                    <td>{position(termResult.position)}</td>
-                    {showClassGroupPosition && (
-                      <td>{position(termResult.class_group_position)}</td>
+                    {displayTerm && <td>{term} Term</td>}
+                    {displayTotaling && (
+                      <td>{score(termResult.total_score)}</td>
                     )}
-                    <td>
-                      {
-                        ResultUtil.getGrade(
-                          Number(termResult.average ?? 0),
-                          resultCommentTemplate
-                        ).grade
-                      }
-                    </td>
+                    {displayTotaling && <td>{score(termResult.average)}</td>}
+                    {displayClassPosition && (
+                      <td>
+                        {position(termResult.position, displayClassPosition)}
+                      </td>
+                    )}
+                    {displayClassPosition && showClassGroupPosition && (
+                      <td>
+                        {position(
+                          termResult.class_group_position,
+                          displayClassPosition
+                        )}
+                      </td>
+                    )}
+                    {displayGrade && (
+                      <td>
+                        {
+                          ResultUtil.getGrade(
+                            Number(termResult.average ?? 0),
+                            resultCommentTemplate
+                          ).grade
+                        }
+                      </td>
+                    )}
                   </tr>
                 ))}
               </tbody>
@@ -296,20 +350,37 @@ export default function SessionResultTemplate1({
               <thead>
                 <tr>
                   <th rowSpan={2}>Subjects</th>
-                  <th colSpan={3}>First Term</th>
-                  <th colSpan={3}>Second Term</th>
-                  <th colSpan={3}>Third Term</th>
-                  <th rowSpan={2}>Total</th>
-                  <th rowSpan={2}>Average</th>
-                  <th rowSpan={2}>Grade</th>
-                  <th rowSpan={2}>Remark</th>
+                  {Object.values(TermType).map((term) => (
+                    <th
+                      key={term}
+                      colSpan={
+                        Number(displayResult) +
+                        Number(displaySubjectPosition) +
+                        Number(displayTotaling)
+                      }
+                    >
+                      {term} Term
+                    </th>
+                  ))}
+                  {displayTotaling && <th rowSpan={2}>Total</th>}
+                  {displayTotaling && <th rowSpan={2}>Average</th>}
+                  {displaySubjectGrade && <th rowSpan={2}>Grade</th>}
+                  {displaySubjectComment && (
+                    <th rowSpan={2}>Subject Comment</th>
+                  )}
                 </tr>
                 <tr>
                   {Object.values(TermType).map((term) => (
                     <React.Fragment key={term}>
-                      <th className="session-term-subheader">Score</th>
-                      <th className="session-term-subheader">Pos</th>
-                      <th className="session-term-subheader">Avg</th>
+                      {displayResult && (
+                        <th className="session-term-subheader">Score</th>
+                      )}
+                      {displaySubjectPosition && (
+                        <th className="session-term-subheader">Pos</th>
+                      )}
+                      {displayTotaling && (
+                        <th className="session-term-subheader">Avg</th>
+                      )}
                     </React.Fragment>
                   ))}
                 </tr>
@@ -329,12 +400,14 @@ export default function SessionResultTemplate1({
                       {termDataCells(termRow.termCourseResult[TermType.First])}
                       {termDataCells(termRow.termCourseResult[TermType.Second])}
                       {termDataCells(termRow.termCourseResult[TermType.Third])}
-                      <td>
-                        <b>{score(sessionTotal)}</b>
-                      </td>
-                      <td>{score(sessionTotalAverage)}</td>
-                      <td>{grade.grade}</td>
-                      <td>{grade.remark}</td>
+                      {displayTotaling && (
+                        <td>
+                          <b>{score(sessionTotal)}</b>
+                        </td>
+                      )}
+                      {displayTotaling && <td>{score(sessionTotalAverage)}</td>}
+                      {displaySubjectGrade && <td>{grade.grade}</td>}
+                      {displaySubjectComment && <td>{grade.remark}</td>}
                     </tr>
                   );
                 })}
@@ -368,24 +441,26 @@ export default function SessionResultTemplate1({
               </tbody>
             </table>
 
-            <table className="result-analysis-table session-comments-table">
-              <thead>
-                <tr>
-                  <th>Term</th>
-                  <th>{titles.headOfClass}</th>
-                  <th>{titles.headOfSchool}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {availableTermResults.map(({ term, termResult }) => (
-                  <tr key={term}>
-                    <td>{term}</td>
-                    <td>{comment(termResult.teacher_comment)}</td>
-                    <td>{comment(termResult.principal_comment)}</td>
+            {
+              <table className="result-analysis-table session-comments-table">
+                <thead>
+                  <tr>
+                    <th>Term</th>
+                    <th>{titles.headOfClass}</th>
+                    <th>{titles.headOfSchool}</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {availableTermResults.map(({ term, termResult }) => (
+                    <tr key={term}>
+                      <td>{term}</td>
+                      <td>{comment(termResult.teacher_comment)}</td>
+                      <td>{comment(termResult.principal_comment)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            }
           </HStack>
 
           <Divider />
@@ -425,9 +500,13 @@ export default function SessionResultTemplate1({
   function termDataCells(termRowObj?: TermRow) {
     return (
       <>
-        <td>{score(termRowObj?.courseResult.result)}</td>
-        <td>{position(termRowObj?.courseResult.position)}</td>
-        <td>{score(termRowObj?.courseResultInfo?.average)}</td>
+        {displayResult && <td>{score(termRowObj?.courseResult.result)}</td>}
+        {displaySubjectPosition && (
+          <td>{position(termRowObj?.courseResult.position)}</td>
+        )}
+        {displayTotaling && (
+          <td>{score(termRowObj?.courseResultInfo?.average)}</td>
+        )}
       </>
     );
   }
