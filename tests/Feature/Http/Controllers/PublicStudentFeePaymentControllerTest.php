@@ -1,10 +1,12 @@
 <?php
 
 use App\Enums\PaymentInterval;
+use App\Enums\TermType;
 use App\Enums\Payments\PaymentMerchantType;
 use App\Enums\Payments\PaymentPurpose;
 use App\Models\Fee;
 use App\Models\FeeCategory;
+use App\Models\AcademicSession;
 use App\Models\Institution;
 use App\Models\ManualPayment;
 use App\Models\PaymentReference;
@@ -94,6 +96,43 @@ it('does not expose a student payment link across institutions', function () {
   $this->get(
     route('public.student-fee-payment', [$institution->code, $student->code])
   )->assertNotFound();
+});
+
+it('loads fees for the selected term and academic session', function () {
+  $institution = Institution::factory()->create();
+  $student = Student::factory()
+    ->withInstitution($institution)
+    ->create();
+  $session = AcademicSession::factory()->create();
+  $fee = Fee::factory()
+    ->institution($institution)
+    ->create([
+      'payment_interval' => PaymentInterval::Termly->value,
+      'term' => TermType::Second->value,
+      'academic_session_id' => $session->id
+    ]);
+  FeeCategory::factory()
+    ->fee($fee)
+    ->feeable($student)
+    ->create();
+
+  $this->get(
+    route('public.student-fee-payment', [$institution->code, $student->code]) .
+      '?' .
+      http_build_query([
+        'term' => TermType::Second->value,
+        'academic_session_id' => $session->id
+      ])
+  )
+    ->assertOk()
+    ->assertInertia(
+      fn($page) => $page
+        ->component('public/student-fee-payment')
+        ->where('term', TermType::Second->value)
+        ->where('academicSession.id', $session->id)
+        ->has('fees', 1)
+        ->where('fees.0.id', $fee->id)
+    );
 });
 
 it(
@@ -188,7 +227,7 @@ it('rejects public payments above the outstanding balance', function () {
 
   $this->postJson(
     route('public.student-fee-payment.store', [
-        $institution->code,
+      $institution->code,
       $student->code
     ]),
     [

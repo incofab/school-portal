@@ -22,6 +22,7 @@ use App\Support\SettingsHandler;
 use App\Support\UITableFilters\FeePaymentUITableFilters;
 use App\Support\UITableFilters\ReceiptUITableFilters;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rules\Enum;
 
 class StudentFeePaymentController extends Controller
@@ -92,12 +93,25 @@ class StudentFeePaymentController extends Controller
     ]);
   }
 
-  public function feePaymentView(Institution $institution, Student $student)
-  {
+  public function feePaymentView(
+    Request $request,
+    Institution $institution,
+    Student $student
+  ) {
     $student->load('classification');
     $settingshandler = SettingsHandler::makeFromRoute();
-    $academicSession = $settingshandler->getCurrentAcademicSession();
-    $term = $settingshandler->getCurrentTerm();
+    $filters = Validator::make($request->all(), [
+      'academic_session_id' => [
+        'nullable',
+        'integer',
+        'exists:academic_sessions,id'
+      ],
+      'term' => ['nullable', new Enum(TermType::class)]
+    ])->validate();
+    $academicSession =
+      $filters['academic_session_id'] ??
+      $settingshandler->getCurrentAcademicSession();
+    $term = $filters['term'] ?? $settingshandler->getCurrentTerm();
 
     return inertia(
       'institutions/students/payments/record-student-fee-payment',

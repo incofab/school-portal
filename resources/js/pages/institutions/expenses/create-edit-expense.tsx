@@ -147,7 +147,6 @@ export default function CreateEditExpense({
                   onChange={(e: any) =>
                     webForm.setValue('academic_session_id', e?.value)
                   }
-                  isDisabled={lockTermSession}
                   required
                 />
               </FormControlBox>
@@ -164,7 +163,6 @@ export default function CreateEditExpense({
                   isMulti={false}
                   isClearable={true}
                   onChange={(e: any) => webForm.setValue('term', e?.value)}
-                  isDisabled={lockTermSession}
                   required
                 />
               </FormControlBox>

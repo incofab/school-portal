@@ -6,6 +6,7 @@ use App\Actions\Payments\FindPublicStudent;
 use App\Actions\Payments\GetPublicStudentFeePaymentData;
 use App\Actions\Payments\InitializePublicStudentFeePayment;
 use App\Enums\Payments\PaymentMerchantType;
+use App\Enums\TermType;
 use App\Models\Fee;
 use App\Models\Institution;
 use App\Rules\ValidateExistsRule;
@@ -15,13 +16,29 @@ use Illuminate\Validation\Rules\Enum;
 
 class PublicStudentFeePaymentController extends Controller
 {
-  public function show(Institution $institution, string $studentCode)
-  {
+  public function show(
+    Request $request,
+    Institution $institution,
+    string $studentCode
+  ) {
     $student = FindPublicStudent::make($institution, $studentCode)->run();
+    $filters = $request->validate([
+      'term' => ['nullable', new Enum(TermType::class)],
+      'academic_session_id' => [
+        'nullable',
+        'integer',
+        'exists:academic_sessions,id'
+      ]
+    ]);
 
     return inertia(
       'public/student-fee-payment',
-      GetPublicStudentFeePaymentData::make($institution, $student)->run()
+      GetPublicStudentFeePaymentData::make($institution, $student)->run(
+        $filters['term'] ?? null,
+        isset($filters['academic_session_id'])
+          ? (int) $filters['academic_session_id']
+          : null
+      )
     );
   }
 

@@ -22,11 +22,14 @@ class GetPublicStudentFeePaymentData
     return new self($institution, $student);
   }
 
-  public function run(): array
-  {
+  public function run(
+    ?string $selectedTerm = null,
+    ?int $selectedAcademicSessionId = null
+  ): array {
     $settings = SettingsHandler::makeFromInstitution($this->institution);
-    $term = $settings->getCurrentTerm();
-    $academicSessionId = $settings->getCurrentAcademicSession();
+    $term = $selectedTerm ?? $settings->getCurrentTerm();
+    $academicSessionId =
+      $selectedAcademicSessionId ?? $settings->getCurrentAcademicSession();
     $academicSession = $academicSessionId
       ? AcademicSession::find($academicSessionId)
       : null;
@@ -36,9 +39,7 @@ class GetPublicStudentFeePaymentData
     return [
       'institution' => $this->institution->loadMissing('institutionGroup'),
       'student' => $this->student,
-      'fees' => collect(
-        $this->student->studentFees($term, $academicSessionId)
-      )
+      'fees' => collect($this->student->studentFees($term, $academicSessionId))
         ->map(fn(Fee $fee) => $this->formatFee($fee))
         ->values(),
       'academicSession' => $academicSession,
@@ -64,13 +65,13 @@ class GetPublicStudentFeePaymentData
       'amount' => (float) $fee->amount,
       'amount_paid' => $amountPaid,
       'amount_remaining' => $amountRemaining,
-      'status' => $amountRemaining < 1
-        ? 'paid'
-        : ($amountPaid > 0 ? 'partial' : 'due'),
+      'status' =>
+        $amountRemaining < 1 ? 'paid' : ($amountPaid > 0 ? 'partial' : 'due'),
       'term' => $fee->term?->value ?? $fee->term,
-      'payment_interval' => $fee->payment_interval instanceof PaymentInterval
-        ? $fee->payment_interval->value
-        : $fee->payment_interval,
+      'payment_interval' =>
+        $fee->payment_interval instanceof PaymentInterval
+          ? $fee->payment_interval->value
+          : $fee->payment_interval,
       'academic_session' => $fee->academicSession?->title,
       'fee_items' => $fee->fee_items
     ];
