@@ -8,9 +8,12 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreExamRequest;
 use App\Models\Event;
 use App\Models\Exam;
+use App\Models\CourseSession;
+use App\Models\CourseTeacher;
 use App\Models\Institution;
 use App\Models\Student;
 use App\Models\User;
+use App\Support\ExamHandler;
 use App\Support\MorphMap;
 use App\Support\UITableFilters\ExamUITableFilters;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
@@ -24,10 +27,7 @@ class ExamController extends Controller
     $this->allowedRoles([
       InstitutionUserType::Admin,
       InstitutionUserType::Teacher
-    ])->except(
-      'create',
-      'store'
-    );
+    ])->except('create', 'store');
     $this->allowedRoles([InstitutionUserType::Student])->only(
       'create',
       'store'
@@ -99,6 +99,31 @@ class ExamController extends Controller
   function destroy(Institution $institution, Exam $exam)
   {
     $exam->delete();
+    return $this->ok();
+  }
+
+  function end(Institution $institution, Event $event, Exam $exam)
+  {
+    if (currentInstitutionUser()->isTeacher()) {
+      $courseIds = CourseTeacher::query()
+        ->where('user_id', currentInstitutionUser()->user_id)
+        ->pluck('course_id');
+      abort_unless(
+        $event
+          ->eventCourseables()
+          ->whereHasMorph(
+            'courseable',
+            [CourseSession::class],
+            fn($query) => $query->whereIn('course_id', $courseIds)
+          )
+          ->exists(),
+        403,
+        'You can only work on your own exams'
+      );
+    }
+
+    ExamHandler::make($exam)->endExam();
+
     return $this->ok();
   }
 }

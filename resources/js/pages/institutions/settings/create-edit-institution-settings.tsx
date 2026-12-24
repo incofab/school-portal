@@ -404,7 +404,7 @@ export default function CreateOrUpdateInstitutionSettings({ settings }: Props) {
                   description="Choose result sheet templates, visible details, headers, and colours."
                 >
                   <LinkButton
-                    title="Open result settings"
+                    title="Open Result Settings"
                     href={instRoute('settings.result-presentation')}
                     variant="outline"
                   />

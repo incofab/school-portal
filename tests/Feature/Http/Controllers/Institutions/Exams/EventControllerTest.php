@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\ExamStatus;
 use App\Enums\TermType;
 use App\Models\AcademicSession;
 use App\Models\ClassDivision;
@@ -71,6 +72,42 @@ it('deletes an event', function () {
     )
     ->assertStatus(200);
   assertDatabaseMissing('events', ['id' => $event->id]);
+});
+
+it('ends all unfinished exams for an event and leaves ended exams alone', function () {
+  $event = Event::factory()->institution($this->institution)->create();
+  $activeExam = Exam::factory()->event($event)->create([
+    'status' => ExamStatus::Active
+  ]);
+  $pendingExam = Exam::factory()->event($event)->create([
+    'status' => ExamStatus::Pending
+  ]);
+  $endedExam = Exam::factory()->event($event)->create([
+    'status' => ExamStatus::Ended
+  ]);
+
+  actingAs($this->admin)
+    ->postJson(
+      instRoute('events.end-exams', [$event], $this->institution)
+    )
+    ->assertOk();
+
+  foreach ([$activeExam, $pendingExam, $endedExam] as $exam) {
+    assertDatabaseHas('exams', [
+      'id' => $exam->id,
+      'status' => ExamStatus::Ended->value
+    ]);
+  }
+});
+
+it('prevents students from ending event exams', function () {
+  $event = Event::factory()->institution($this->institution)->create();
+
+  actingAs($this->nonAdminUser)
+    ->postJson(
+      instRoute('events.end-exams', [$event], $this->institution)
+    )
+    ->assertForbidden();
 });
 
 it('stores a new event', function () {

@@ -24,6 +24,7 @@ import { InertiaLink } from '@inertiajs/inertia-react';
 import {
   CheckBadgeIcon,
   PaperAirplaneIcon,
+  StopCircleIcon,
   TrashIcon,
 } from '@heroicons/react/24/solid';
 import useWebForm from '@/hooks/use-web-form';
@@ -53,6 +54,7 @@ export default function ListEvents({
 }: Props) {
   const { instRoute } = useInstitutionRoute();
   const deleteForm = useWebForm({});
+  const endExamsForm = useWebForm({});
   const { handleResponseToast } = useMyToast();
   const isAdmin = useIsAdmin();
   const isTeacher = useIsTeacher();
@@ -81,6 +83,14 @@ export default function ListEvents({
   async function deleteItem(obj: Event) {
     const res = await deleteForm.submit((data, web) =>
       web.delete(instRoute('events.destroy', [obj.id]))
+    );
+    handleResponseToast(res);
+    Inertia.reload({ only: ['events'] });
+  }
+
+  async function endEventExams(event: Event) {
+    const res = await endExamsForm.submit((data, web) =>
+      web.post(instRoute('events.end-exams', [event.id]))
     );
     handleResponseToast(res);
     Inertia.reload({ only: ['events'] });
@@ -169,6 +179,22 @@ export default function ListEvents({
                   variant={'link'}
                   title="Content"
                 />
+              </PermissionGate>
+              <PermissionGate permissions={InstitutionPermission.NaturalAccess}>
+                <DestructivePopover
+                  label={`End all unfinished exams for “${row.title}”? Submitted answers will be scored and the exams will be closed.`}
+                  onConfirm={() => endEventExams(row)}
+                  isLoading={endExamsForm.processing}
+                  positiveButtonLabel="End exams"
+                >
+                  <IconButton
+                    aria-label="End all unfinished exams"
+                    icon={<Icon as={StopCircleIcon} />}
+                    variant="ghost"
+                    colorScheme="red"
+                    title="End all unfinished exams"
+                  />
+                </DestructivePopover>
               </PermissionGate>
               <PermissionGate permissions={InstitutionPermission.NaturalAccess}>
                 <LinkButton

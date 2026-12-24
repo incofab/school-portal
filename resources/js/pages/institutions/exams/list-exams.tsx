@@ -9,7 +9,7 @@ import Slab, { SlabBody, SlabHeading } from '@/components/slab';
 import { LinkButton } from '@/components/buttons';
 import { ServerPaginatedTableHeader } from '@/components/server-paginated-table';
 import useInstitutionRoute from '@/hooks/use-institution-route';
-import { TrashIcon } from '@heroicons/react/24/solid';
+import { StopCircleIcon, TrashIcon } from '@heroicons/react/24/solid';
 import useWebForm from '@/hooks/use-web-form';
 import useMyToast from '@/hooks/use-my-toast';
 import DestructivePopover from '@/components/destructive-popover';
@@ -29,6 +29,7 @@ interface Props {
 export default function ListExams({ exams, event }: Props) {
   const { instRoute } = useInstitutionRoute();
   const deleteForm = useWebForm({});
+  const endExamForm = useWebForm({});
   const examFilterToggle = useModalToggle();
   const { handleResponseToast } = useMyToast();
   const isAdmin = useIsAdmin();
@@ -40,6 +41,14 @@ export default function ListExams({ exams, event }: Props) {
   async function deleteItem(obj: Exam) {
     const res = await deleteForm.submit((data, web) =>
       web.delete(instRoute('exams.destroy', [obj.id]))
+    );
+    handleResponseToast(res);
+    Inertia.reload({ only: ['exams'] });
+  }
+
+  async function endExam(exam: Exam) {
+    const res = await endExamForm.submit((data, web) =>
+      web.post(instRoute('exams.end', [event.id, exam.id]))
     );
     handleResponseToast(res);
     Inertia.reload({ only: ['exams'] });
@@ -94,6 +103,29 @@ export default function ListExams({ exams, event }: Props) {
                     variant={'link'}
                     title="Activity"
                   />
+                </PermissionGate>
+                <PermissionGate
+                  permissions={InstitutionPermission.NaturalAccess}
+                >
+                  {row.status !== 'ended' && (
+                    <DestructivePopover
+                      label={`End ${
+                        tokenUserUtil(row.examable).getName() ??
+                        row.external_reference
+                      }’s exam? Submitted answers will be scored and the exam will be closed.`}
+                      onConfirm={() => endExam(row)}
+                      isLoading={endExamForm.processing}
+                      positiveButtonLabel="End exam"
+                    >
+                      <IconButton
+                        aria-label="End student exam"
+                        icon={<Icon as={StopCircleIcon} />}
+                        variant="ghost"
+                        colorScheme="red"
+                        title="End exam"
+                      />
+                    </DestructivePopover>
+                  )}
                 </PermissionGate>
                 <PermissionGate
                   permissions={InstitutionPermission.NaturalAccess}

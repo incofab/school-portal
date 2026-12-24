@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\ExamStatus;
 use App\Models\Event;
 use App\Models\EventCourseable;
 use App\Models\Exam;
@@ -65,6 +66,34 @@ it('deletes an exam', function () {
     ->deleteJson(instRoute('exams.destroy', [$exam], $this->institution))
     ->assertStatus(200);
   assertDatabaseMissing('exams', ['id' => $exam->id]);
+});
+
+it('ends an individual unfinished exam through the normal scoring flow', function () {
+  $exam = Exam::factory()->event($this->event)->create([
+    'status' => ExamStatus::Active
+  ]);
+
+  actingAs($this->admin)
+    ->postJson(
+      instRoute('exams.end', [$this->event, $exam], $this->institution)
+    )
+    ->assertOk();
+
+  assertDatabaseHas('exams', [
+    'id' => $exam->id,
+    'status' => ExamStatus::Ended->value
+  ]);
+});
+
+it('does not allow ending an exam through a different event', function () {
+  $exam = Exam::factory()->event($this->event)->create();
+  $otherEvent = Event::factory()->institution($this->institution)->create();
+
+  actingAs($this->admin)
+    ->postJson(
+      instRoute('exams.end', [$otherEvent, $exam], $this->institution)
+    )
+    ->assertNotFound();
 });
 
 it('stores a new exam and exam courseables', function () {

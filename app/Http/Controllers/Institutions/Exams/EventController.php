@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Institutions\Exams;
 
 use App\Actions\DownloadResult;
+use App\Enums\ExamStatus;
 use App\Enums\InstitutionUserType;
 use App\Http\Controllers\Controller;
 use App\Models\Assessment;
@@ -11,10 +12,12 @@ use App\Models\CourseSession;
 use App\Models\CourseTeacher;
 use App\Models\Event;
 use App\Models\EventCourseable;
+use App\Models\Exam;
 use App\Models\Institution;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Response;
 use Inertia\Inertia;
+use App\Support\ExamHandler;
 
 class EventController extends Controller
 {
@@ -169,6 +172,18 @@ class EventController extends Controller
     return Response::download($tempFilePath, $fileName)->deleteFileAfterSend(
       true
     );
+  }
+
+  function endExams(Institution $institution, Event $event)
+  {
+    $this->ensureTeacherOwns($event);
+
+    $event->exams()
+      ->where('status', '!=', ExamStatus::Ended->value)
+      ->get()
+      ->each(fn(Exam $exam) => ExamHandler::make($exam)->endExam());
+
+    return $this->ok();
   }
 
   private function ensureTeacherOwns(Event $event): void

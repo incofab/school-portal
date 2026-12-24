@@ -11,6 +11,8 @@ Route::get(
 
 Route::get('events/{event}/download', [Web\Exams\EventController::class, 'download'])
     ->name('events.download');
+Route::post('events/{event}/end-exams', [Web\Exams\EventController::class, 'endExams'])
+    ->name('events.end-exams');
 Route::resource('/events', Web\Exams\EventController::class);
 
 Route::get(
@@ -25,6 +27,8 @@ Route::resource('/{event}/event-courseables', Web\Exams\EventCourseableControlle
 
 Route::delete('exams/{exam}/delete', [Web\Exams\ExamController::class, 'destroy'])
     ->name('exams.destroy');
+Route::post('{event}/exams/{exam}/end', [Web\Exams\ExamController::class, 'end'])
+    ->name('exams.end');
 Route::resource('/{event}/exams', Web\Exams\ExamController::class)
     ->except(['show', 'edit', 'update', 'destroy']);
 
